@@ -1,0 +1,38 @@
+{
+  "contract_version": "1.0.0",
+  "contract_status": "specification_only",
+  "repository": "DreamCo-Technologies/dreamco-rust-runtime",
+  "coordinator": "DreamCo-Technologies/Dreamcobots",
+  "capability_id": "runtime.task_lifecycle",
+  "discovery": {
+    "mode": "read_only_manifest",
+    "code_execution_during_discovery": false
+  },
+  "invocation": {
+    "adapter_required": true,
+    "executable_adapter_available": false,
+    "approval": "explicit_per_invocation",
+    "input_output": "Task request: task_id and requested transition; response: accepted state, attempt count and reason."
+  },
+  "safety": {
+    "policy": "No arbitrary code execution, subprocess spawning, credential access or external writes.",
+    "credentials": "none_by_default",
+    "network_access": "deny_by_default",
+    "hardware_access": "deny_by_default",
+    "production_writes": "deny_by_default"
+  },
+  "errors": [
+    "INVALID_REQUEST",
+    "CAPABILITY_UNAVAILABLE",
+    "APPROVAL_REQUIRED",
+    "TIMEOUT",
+    "EXECUTION_FAILED"
+  ],
+  "evidence_required": [
+    "unit_tests",
+    "integration_contract_tests",
+    "security_checks",
+    "immutable_commit_sha"
+  ],
+  "readiness": "review_pending"
+}
