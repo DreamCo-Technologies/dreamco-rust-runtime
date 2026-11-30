@@ -3,7 +3,7 @@
   "contract_status": "specification_only",
   "repository": "DreamCo-Technologies/dreamco-rust-runtime",
   "coordinator": "DreamCo-Technologies/Dreamcobots",
-  "capability_id": "runtime.task_lifecycle",
+  "capability_id": "runtime.rust.task_lifecycle",
   "discovery": {
     "mode": "read_only_manifest",
     "code_execution_during_discovery": false
