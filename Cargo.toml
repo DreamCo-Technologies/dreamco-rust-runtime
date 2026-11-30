@@ -1,0 +1,10 @@
+[package]
+name = "dreamco-rust-runtime"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Safe, deterministic task lifecycle primitives for DreamCo"
+
+[lib]
+name = "dreamco_runtime"
+path = "src/lib.rs"

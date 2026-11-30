@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "repository": "DreamCo-Technologies/dreamco-rust-runtime",
+  "capability_domain": "Safe systems runtime and task lifecycle",
+  "implementation_language": "rust",
+  "version": "0.1.0",
+  "status": "foundation",
+  "entrypoint": "src/lib.rs",
+  "buddy_integration": {
+    "discovery": "read this manifest; do not execute repository code during discovery",
+    "health_contract": "domain healthcheck or test command; adapters must declare their transport",
+    "credentials": "none required for local tests",
+    "execution_mode": "explicit opt-in; no autonomous hardware, cloud deployment, trading, or production actions"
+  },
+  "validation": {
+    "pull_request_ci": true,
+    "unit_tests": true,
+    "security_posture": "least-privilege GitHub Actions token; no secrets in CI"
+  }
+}
