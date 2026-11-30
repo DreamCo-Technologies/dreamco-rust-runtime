@@ -1,0 +1,30 @@
+name: Repository hygiene
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repository-hygiene-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hygiene:
+    name: Whitespace and repository hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check whitespace errors
+        run: git diff --check ${{ github.event.before || '' }} ${{ github.sha }} || git diff --check
+      - name: Ensure security and contribution guidance exists
+        run: |
+          test -s SECURITY.md
+          test -s CONTRIBUTING.md
