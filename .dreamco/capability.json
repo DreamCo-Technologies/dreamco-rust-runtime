@@ -1,0 +1,55 @@
+{
+  "schema": "dreamco.specialist_capability_manifest.v1",
+  "manifest_version": "1.0.0",
+  "repository": "DreamCo-Technologies/dreamco-rust-runtime",
+  "name": "dreamco-rust-runtime",
+  "capability_id": "dreamco.rust_runtime",
+  "domain": "native_runtime",
+  "summary": "Safe deterministic Rust task lifecycle primitives with explicit state transitions, execution time budgets, and a minimal runtime health check.",
+  "status": "implemented",
+  "implementation_status": "implemented_unverified",
+  "integration": {
+    "orchestrator": "DreamCo-Technologies/Dreamcobots",
+    "orchestrator_component": "Buddy OS / CommandCore",
+    "orchestration_owner": "Dreamcobots",
+    "local_orchestration": false,
+    "routing_contract": "dreamco.specialist_task.v1",
+    "result_contract": "dreamco.specialist_result.v1",
+    "contract_status": "pending",
+    "entrypoints": [
+      "src/lib.rs"
+    ],
+    "supported_operations": [
+      "task_lifecycle_transitions",
+      "execution_time_budget_guard",
+      "runtime_healthcheck"
+    ]
+  },
+  "capabilities": [
+    {
+      "id": "dreamco.rust_runtime",
+      "description": "Task lifecycle transitions; Execution time-budget guard; Runtime healthcheck",
+      "status": "implemented",
+      "evidence_refs": [
+        "src/lib.rs",
+        "tests/runtime.rs"
+      ]
+    }
+  ],
+  "security": {
+    "data_classification": "unclassified_until_review",
+    "policy_check_required": true,
+    "secrets": "never_commit_or_return_to_orchestrator",
+    "external_side_effects": "disabled_until_explicit_approval",
+    "paid_execution": "disabled_without_per_request_approval"
+  },
+  "verification": {
+    "runtime_verified": false,
+    "tests": [
+      "tests/runtime.rs"
+    ],
+    "benchmarks": [],
+    "last_verified_commit": null
+  },
+  "notes": "Local Rust source and unit tests are present in the implementation PR. The central Buddy executable adapter is not yet available; discovery remains read-only and dispatch remains disabled pending the shared task/result adapter, sandbox verification, and explicit per-invocation approval."
+}

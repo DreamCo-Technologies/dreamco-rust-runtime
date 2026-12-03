@@ -8,7 +8,7 @@
   "readiness": "review_pending",
   "entrypoint": "src/lib.rs",
   "capability_ids": [
-    "runtime.rust.task_lifecycle"
+    "dreamco.rust_runtime"
   ],
   "planned_scope": "Rust application and library development; memory-safe systems programming; async services; WebAssembly; runtime optimization.",
   "implemented_capabilities": [

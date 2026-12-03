@@ -20,3 +20,8 @@ cargo fmt --all -- --check && cargo test --all-targets && cargo clippy --all-tar
 2. Domain owner reviews safety assumptions and API compatibility.
 3. A tagged version is created only after review.
 4. The central Dreamcobots registry is updated to the reviewed commit SHA.
+
+
+## Buddy capability manifest
+
+The machine-readable declaration is `.dreamco/capability.json`. It lists local source entrypoints and implemented operation labels only. Central Buddy dispatch remains disabled until the shared task/result adapter, sandbox verification, and explicit per-invocation approval are in place.
