@@ -199,9 +199,20 @@ mod tests {
     fn envelope_signature_matches_cross_language_vector() {
         let mut value = envelope();
         value.signature = sign_envelope(&value, b"test-key").unwrap();
-        assert_eq!(value.signature, "8cd182750e71c9e7344e854e98425a2553ecd58bd57c8f482c5e2703e9a0d71d");
-        assert!(verify_envelope(&value, b"test-key", "DreamCo-Technologies/dreamco-rust-runtime"));
-        assert!(!verify_envelope(&value, b"wrong", "DreamCo-Technologies/dreamco-rust-runtime"));
+        assert_eq!(
+            value.signature,
+            "8cd182750e71c9e7344e854e98425a2553ecd58bd57c8f482c5e2703e9a0d71d"
+        );
+        assert!(verify_envelope(
+            &value,
+            b"test-key",
+            "DreamCo-Technologies/dreamco-rust-runtime"
+        ));
+        assert!(!verify_envelope(
+            &value,
+            b"wrong",
+            "DreamCo-Technologies/dreamco-rust-runtime"
+        ));
     }
 
     #[test]
