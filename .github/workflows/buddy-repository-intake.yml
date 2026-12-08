@@ -27,12 +27,12 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           REPOSITORY: ${{ github.repository }}
-          DISPATCH_PAYLOAD: ${{ toJson(github.event.client_payload || {}) }}
+          DISPATCH_PAYLOAD: ${{ toJson(github.event.client_payload) }}
           RUN_ID: ${{ github.run_id }}
           SHA: ${{ github.sha }}
         run: |
           python - <<'PY'
-          import json, os, pathlib, sys
+          import json, os, pathlib
           root = pathlib.Path(".")
           payload = json.loads(os.environ.get("DISPATCH_PAYLOAD") or "{}")
           if os.environ["EVENT_NAME"] == "repository_dispatch":
@@ -45,37 +45,12 @@ jobs:
           if not (root / "README.md").is_file() or not (root / "README.md").read_text(encoding="utf-8").strip():
               raise SystemExit("Repository must contain a non-empty README.md")
           ignored = {".git", ".github", "node_modules", "vendor", ".build", "build", "dist"}
-          source_suffixes = {".py", ".rs", ".c", ".h", ".cc", ".cpp", ".cxx", ".swift", ".kt", ".kts", ".go", ".r", ".jl", ".gd", ".lua", ".cs", ".ts", ".tsx", ".js"}
-          source_files = [p.as_posix() for p in root.rglob("*") if p.is_file() and p.suffix.lower() in source_suffixes and not any(part in ignored for part in p.parts)]
-          state = "SOURCE_PRESENT_NOT_LANGUAGE_CI_VERIFIED" if source_files else "SCAFFOLD_ONLY_NO_EXECUTABLE_SOURCE"
-          report = {
-              "schema": "dreamco.buddy_repository_intake.v1",
-              "repository": os.environ["REPOSITORY"],
-              "commit_sha": os.environ["SHA"],
-              "workflow_run_id": os.environ["RUN_ID"],
-              "trigger": os.environ["EVENT_NAME"],
-              "mission_task_id": payload.get("task_id") if os.environ["EVENT_NAME"] == "repository_dispatch" else None,
-              "mission_intake": "ACCEPTED_NOT_EXECUTED" if os.environ["EVENT_NAME"] == "repository_dispatch" else "NOT_APPLICABLE",
-              "implementation_state": state,
-              "source_file_count": len(source_files),
-              "source_files_sample": source_files[:50],
-              "language_build_and_tests": "NOT_VERIFIED_BY_THIS_INTAKE_WORKFLOW",
-              "capability_execution": "NOT_EXECUTED",
-              "training_execution": "NOT_EXECUTED",
-              "production_ready": False
-          }
-          pathlib.Path("buddy-repository-intake-report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-          summary = pathlib.Path(os.environ["GITHUB_STEP_SUMMARY"])
-          summary.write_text(
-              "# Buddy repository intake\n\n"
-              f"- Repository: {report['repository']}\n"
-              f"- Implementation state: **{state}**\n"
-              f"- Source files detected: {len(source_files)}\n"
-              "- Language-specific builds/tests: **not verified by this workflow**\n"
-              "- Capability/training execution: **not performed**\n"
-              "- Production readiness: **not certified**\n",
-              encoding="utf-8"
-          )
+          suffixes = {".py", ".rs", ".c", ".h", ".cc", ".cpp", ".cxx", ".swift", ".kt", ".kts", ".go", ".r", ".jl", ".gd", ".lua", ".cs", ".ts", ".tsx", ".js"}
+          sources = [p.as_posix() for p in root.rglob("*") if p.is_file() and p.suffix.lower() in suffixes and not any(part in ignored for part in p.parts)]
+          state = "SOURCE_PRESENT_NOT_LANGUAGE_CI_VERIFIED" if sources else "SCAFFOLD_ONLY_NO_EXECUTABLE_SOURCE"
+          report = {"schema":"dreamco.buddy_repository_intake.v1","repository":os.environ["REPOSITORY"],"commit_sha":os.environ["SHA"],"workflow_run_id":os.environ["RUN_ID"],"trigger":os.environ["EVENT_NAME"],"mission_task_id":payload.get("task_id") if os.environ["EVENT_NAME"]=="repository_dispatch" else None,"mission_intake":"ACCEPTED_NOT_EXECUTED" if os.environ["EVENT_NAME"]=="repository_dispatch" else "NOT_APPLICABLE","implementation_state":state,"source_file_count":len(sources),"source_files_sample":sources[:50],"language_build_and_tests":"NOT_VERIFIED_BY_THIS_INTAKE_WORKFLOW","capability_execution":"NOT_EXECUTED","training_execution":"NOT_EXECUTED","production_ready":False}
+          pathlib.Path("buddy-repository-intake-report.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
+          pathlib.Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text("# Buddy repository intake\n\n"+f"- Repository: {report['repository']}\n- Implementation state: **{state}**\n- Source files detected: {len(sources)}\n- Language builds/tests: **not verified**\n- Capability/training execution: **not performed**\n- Production readiness: **not certified**\n",encoding="utf-8")
           PY
       - name: Publish machine-readable intake evidence
         uses: actions/upload-artifact@v4
