@@ -1,0 +1,20 @@
+{
+  "schema": "dreamco.arena_submission.v1",
+  "challenge_id": "RE-BIN-001",
+  "language": "rust",
+  "entrypoint": "main.rs",
+  "build_command": "rustc -O main.rs -o arena-decoder",
+  "run_command": "./arena-decoder",
+  "stdin": "one hex-encoded six-byte frame, optional surrounding whitespace",
+  "stdout": "one JSON object with magic, division_id, status, payload_len",
+  "expected_output": {
+    "magic": "DC",
+    "division_id": 18,
+    "status": 1,
+    "payload_len": 256
+  },
+  "deterministic": true,
+  "network_required": false,
+  "provenance": "repository-authored baseline implementation",
+  "review_status": "pending"
+}

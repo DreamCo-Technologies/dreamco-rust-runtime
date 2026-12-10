@@ -1,0 +1,32 @@
+{
+  "schema": "dreamco.arena_submission.v1",
+  "challenge_id": "VC-INDEX-001",
+  "language": "rust",
+  "entrypoint": "main.rs",
+  "build_command": "rustc -O main.rs -o arena-index",
+  "run_command": "./arena-index",
+  "stdin": "3-dimensional vectors: first line dimension and k; second line query vector; remaining lines id and three coordinates",
+  "stdout": "JSON array of top-k {id, score} objects sorted by descending cosine similarity and ascending ID for ties",
+  "expected_output": [
+    {
+      "id": "alpha",
+      "score": 1
+    },
+    {
+      "id": "gamma",
+      "score": 0.6
+    },
+    {
+      "id": "beta",
+      "score": 0
+    },
+    {
+      "id": "zero",
+      "score": 0
+    }
+  ],
+  "deterministic": true,
+  "network_required": false,
+  "provenance": "repository-authored baseline implementation",
+  "review_status": "pending"
+}
