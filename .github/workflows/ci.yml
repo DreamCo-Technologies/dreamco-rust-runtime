@@ -20,3 +20,30 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo test --all-targets
       - run: cargo clippy --all-targets -- -D warnings
+      - name: Validate arena submission manifests
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          expected = {
+              "re-bin-001": {"magic": "DC", "division_id": 18, "status": 1, "payload_len": 256},
+              "vc-index-001": [
+                  {"id": "alpha", "score": 1.0}, {"id": "gamma", "score": 0.6},
+                  {"id": "beta", "score": 0.0}, {"id": "zero", "score": 0.0},
+              ],
+          }
+          for challenge, output in expected.items():
+              directory = Path("arena/submissions") / challenge
+              manifest = json.loads((directory / "submission.json").read_text())
+              assert manifest["schema"] == "dreamco.arena_submission.v1"
+              assert manifest["challenge_id"] == challenge.upper()
+              assert manifest["language"] == "rust"
+              assert manifest["entrypoint"] == "main.rs"
+              assert manifest["expected_output"] == output
+              assert manifest["network_required"] is False and manifest["deterministic"] is True
+              assert (directory / manifest["entrypoint"]).is_file()
+          PY
+      - name: Compile arena Rust fixtures without executing them
+        run: |
+          rustc --edition=2021 --emit=metadata --crate-type=bin arena/submissions/re-bin-001/main.rs -o /tmp/re-bin.rmeta
+          rustc --edition=2021 --emit=metadata --crate-type=bin arena/submissions/vc-index-001/main.rs -o /tmp/vc-index.rmeta
