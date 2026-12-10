@@ -1,0 +1,26 @@
+{
+  "schema": "dreamco.arena_submission.v1",
+  "challenge_id": "VC-INDEX-001",
+  "language": "rust",
+  "entrypoint": "main.rs",
+  "expected_output": [
+    {
+      "id": "alpha",
+      "score": 1
+    },
+    {
+      "id": "gamma",
+      "score": 0.6
+    },
+    {
+      "id": "beta",
+      "score": 0
+    },
+    {
+      "id": "zero",
+      "score": 0
+    }
+  ],
+  "network_required": false,
+  "deterministic": true
+}
