@@ -1,0 +1,14 @@
+{
+  "schema": "dreamco.arena_submission.v1",
+  "challenge_id": "RE-BIN-001",
+  "language": "rust",
+  "entrypoint": "main.rs",
+  "expected_output": {
+    "magic": "DC",
+    "division_id": 18,
+    "status": 1,
+    "payload_len": 256
+  },
+  "network_required": false,
+  "deterministic": true
+}
