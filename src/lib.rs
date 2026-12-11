@@ -220,7 +220,11 @@ mod tests {
         let mut value = envelope();
         value.objective = "é".repeat(4001);
         value.signature = sign_envelope(&value, b"test-key").unwrap();
-        assert!(!verify_envelope(&value, b"test-key", "DreamCo-Technologies/Dreamcobots"));
+        assert!(!verify_envelope(
+            &value,
+            b"test-key",
+            "DreamCo-Technologies/Dreamcobots"
+        ));
     }
 
     #[test]
