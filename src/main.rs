@@ -42,13 +42,20 @@ struct SpecialistResult {
 
 fn valid_task_id(value: &str) -> bool {
     let mut chars = value.chars();
-    let Some(first) = chars.next() else { return false };
+    let Some(first) = chars.next() else {
+        return false;
+    };
     first.is_ascii_alphanumeric()
         && value.len() <= 128
         && chars.all(|ch| ch.is_ascii_alphanumeric() || "._:-".contains(ch))
 }
 
-fn response(task_id: String, status: &'static str, result: Option<Value>, error_code: Option<&'static str>) -> SpecialistResult {
+fn response(
+    task_id: String,
+    status: &'static str,
+    result: Option<Value>,
+    error_code: Option<&'static str>,
+) -> SpecialistResult {
     SpecialistResult {
         schema: "dreamco.specialist_result.v1",
         task_id,
@@ -72,10 +79,20 @@ fn handle_task(task: SpecialistTask) -> SpecialistResult {
         return response(task.task_id, "rejected", None, Some("invalid_task_id"));
     }
     if task.target_repository != TARGET_REPOSITORY {
-        return response(task.task_id, "rejected", None, Some("target_repository_mismatch"));
+        return response(
+            task.task_id,
+            "rejected",
+            None,
+            Some("target_repository_mismatch"),
+        );
     }
     if task.capability_id != CAPABILITY_ID {
-        return response(task.task_id, "rejected", None, Some("unsupported_capability"));
+        return response(
+            task.task_id,
+            "rejected",
+            None,
+            Some("unsupported_capability"),
+        );
     }
     if task.objective.trim().is_empty() || task.objective.len() > 8_000 {
         return response(task.task_id, "rejected", None, Some("invalid_objective"));
@@ -95,7 +112,8 @@ fn handle_task(task: SpecialistTask) -> SpecialistResult {
         ),
         "queue_preflight" => {
             let mut queue = JobQueue::default();
-            let payload = json!({"objective": task.objective, "operation": "queue_preflight"}).to_string();
+            let payload =
+                json!({"objective": task.objective, "operation": "queue_preflight"}).to_string();
             if queue.enqueue(task.task_id.clone(), payload, 1).is_err() {
                 return response(task.task_id, "rejected", None, Some("queue_enqueue_failed"));
             }
@@ -105,7 +123,10 @@ fn handle_task(task: SpecialistTask) -> SpecialistResult {
             if queue.ack(&task.task_id, "buddy-preflight").is_err() {
                 return response(task.task_id, "rejected", None, Some("queue_ack_failed"));
             }
-            let completed = queue.get(&task.task_id).map(|job| job.status == JobStatus::Completed).unwrap_or(false);
+            let completed = queue
+                .get(&task.task_id)
+                .map(|job| job.status == JobStatus::Completed)
+                .unwrap_or(false);
             response(
                 task.task_id,
                 if completed { "completed" } else { "rejected" },
@@ -115,7 +136,11 @@ fn handle_task(task: SpecialistTask) -> SpecialistResult {
                     "durability": "in_memory_only",
                     "lease_owner_verified": true
                 })),
-                if completed { None } else { Some("queue_state_not_completed") },
+                if completed {
+                    None
+                } else {
+                    Some("queue_state_not_completed")
+                },
             )
         }
         _ => response(task.task_id, "rejected", None, Some("unsupported_operation")),
@@ -124,7 +149,11 @@ fn handle_task(task: SpecialistTask) -> SpecialistResult {
 
 fn main() {
     let mut input = Vec::new();
-    if io::stdin().take((MAX_REQUEST_BYTES + 1) as u64).read_to_end(&mut input).is_err() {
+    if io::stdin()
+        .take((MAX_REQUEST_BYTES + 1) as u64)
+        .read_to_end(&mut input)
+        .is_err()
+    {
         eprintln!("failed to read request");
         std::process::exit(2);
     }
