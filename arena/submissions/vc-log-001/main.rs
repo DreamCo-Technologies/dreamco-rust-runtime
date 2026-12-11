@@ -153,10 +153,7 @@ fn valid_json_number(value: &str) -> bool {
     if index != bytes.len() {
         return false;
     }
-    value
-        .parse::<f64>()
-        .map(|number| number.is_finite() && number.abs() <= MAX_NUMBER_ABS)
-        .unwrap_or(false)
+    value.parse::<f64>().map(|number| number.is_finite()).unwrap_or(false)
 }
 
 fn parse_object_fields(
@@ -254,7 +251,14 @@ fn parse_json_value(bytes: &[u8], position: &mut usize, depth: usize) -> Result<
                 "true" => Ok(JsonValue::Bool(true)),
                 "false" => Ok(JsonValue::Bool(false)),
                 "null" => Ok(JsonValue::Null),
-                _ if valid_json_number(token) => Ok(JsonValue::Number(token.to_string())),
+                _ if valid_json_number(token) => {
+                    let number = token.parse::<f64>().map_err(|_| ())?;
+                    if number.abs() <= MAX_NUMBER_ABS {
+                        Ok(JsonValue::Number(token.to_string()))
+                    } else {
+                        Ok(JsonValue::Nested)
+                    }
+                },
                 _ => Err(()),
             }
         }
