@@ -419,7 +419,7 @@ fn read_bounded_input() -> io::Result<String> {
             return Err(io::Error::new(io::ErrorKind::InvalidData, "total input limit exceeded"));
         }
         for byte in &chunk[..count] {
-            if *byte == b'\\n' {
+            if *byte == b'\n' {
                 line_bytes = 0;
                 line_count += 1;
                 if line_count > MAX_INPUT_LINES {
