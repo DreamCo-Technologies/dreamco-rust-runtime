@@ -45,7 +45,10 @@ fn canonical_payload(envelope: &BuddyEnvelope) -> Result<Vec<u8>, &'static str> 
         return Err("invalid BuddyEnvelope field bounds");
     }
 
-    let inputs = envelope.inputs.as_object().ok_or("inputs must be a string map")?;
+    let inputs = envelope
+        .inputs
+        .as_object()
+        .ok_or("inputs must be a string map")?;
     if inputs.len() > 64
         || inputs.iter().any(|(key, value)| {
             key.is_empty()
@@ -85,7 +88,10 @@ pub fn verify_envelope(envelope: &BuddyEnvelope, key: &[u8], repository: &str) -
     if key.is_empty()
         || envelope.target_repository != repository
         || envelope.signature.len() != 64
-        || !envelope.signature.bytes().all(|byte| byte.is_ascii_hexdigit())
+        || !envelope
+            .signature
+            .bytes()
+            .all(|byte| byte.is_ascii_hexdigit())
     {
         return false;
     }
@@ -280,7 +286,9 @@ mod tests {
         assert!(sign_envelope(&value, b"test-key").is_err());
 
         let mut value = envelope();
-        value.inputs = serde_json::json!((0..65).map(|i| (format!("k{i}"), "v")).collect::<std::collections::BTreeMap<_, _>>());
+        value.inputs = serde_json::json!((0..65)
+            .map(|i| (format!("k{i}"), "v"))
+            .collect::<std::collections::BTreeMap<_, _>>());
         assert!(sign_envelope(&value, b"test-key").is_err());
     }
 
