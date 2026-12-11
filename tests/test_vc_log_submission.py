@@ -13,6 +13,18 @@ class VCLogSubmissionTests(unittest.TestCase):
     def run_payload(self, payload):
         return subprocess.run([BINARY], input=payload, text=True, capture_output=True, check=True)
 
+    def test_over_limit_line_fails_closed_without_output(self):
+        payload = "x" * 65_537
+        result = subprocess.run([BINARY], input=payload, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+
+    def test_over_limit_total_input_fails_closed_without_output(self):
+        payload = ("x" * 60_000 + "\\n") * 18
+        result = subprocess.run([BINARY], input=payload, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+
     def test_mixed_fixture_matches_canonical_output(self):
         source = (SUBMISSION / "fixture.jsonl").read_text(encoding="utf-8")
         expected = json.loads((SUBMISSION / "expected.json").read_text(encoding="utf-8"))
