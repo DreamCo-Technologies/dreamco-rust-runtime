@@ -187,8 +187,8 @@ mod tests {
         BuddyEnvelope {
             schema: "dreamco.buddy_envelope.v1".into(),
             task_id: "t1".into(),
-            target_repository: "DreamCo-Technologies/dreamco-rust-runtime".into(),
-            objective: "preflight".into(),
+            target_repository: "DreamCo-Technologies/Dreamcobots".into(),
+            objective: "cross-language-vector".into(),
             issued_at: "2026-12-03T00:00:00Z".into(),
             inputs: serde_json::json!({}),
             signature: String::new(),
@@ -201,7 +201,7 @@ mod tests {
         value.signature = sign_envelope(&value, b"test-key").unwrap();
         assert_eq!(
             value.signature,
-            "8cd182750e71c9e7344e854e98425a2553ecd58bd57c8f482c5e2703e9a0d71d"
+            "383b57f271466bfb5540ddafce9916c103792209d8d7c9c2053673c0455d6a9c"
         );
         assert!(verify_envelope(
             &value,
@@ -213,6 +213,14 @@ mod tests {
             b"wrong",
             "DreamCo-Technologies/dreamco-rust-runtime"
         ));
+    }
+
+    #[test]
+    fn rejects_objectives_over_8000_utf8_bytes() {
+        let mut value = envelope();
+        value.objective = "é".repeat(4001);
+        value.signature = sign_envelope(&value, b"test-key").unwrap();
+        assert!(!verify_envelope(&value, b"test-key", "DreamCo-Technologies/Dreamcobots"));
     }
 
     #[test]
