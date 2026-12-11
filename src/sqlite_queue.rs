@@ -1,6 +1,8 @@
 //! Durable SQLite-backed job queue with atomic worker leases and bounded retries.
 use crate::{Job, JobStatus};
-use rusqlite::{params, Connection, Error as SqlError, OptionalExtension, Row, TransactionBehavior};
+use rusqlite::{
+    params, Connection, Error as SqlError, OptionalExtension, Row, TransactionBehavior,
+};
 use std::convert::TryFrom;
 use std::path::Path;
 use std::sync::Mutex;
@@ -79,9 +81,11 @@ impl SqliteJobQueue {
                  )
              );
              CREATE INDEX IF NOT EXISTS jobs_claim_idx
-                 ON jobs(status, lease_expires_at_ms, id);"
+                 ON jobs(status, lease_expires_at_ms, id);",
         )?;
-        Ok(Self { connection: Mutex::new(connection) })
+        Ok(Self {
+            connection: Mutex::new(connection),
+        })
     }
 
     pub fn enqueue(&self, id: &str, payload: &str, max_attempts: u32) -> Result<(), QueueError> {
@@ -92,7 +96,10 @@ impl SqliteJobQueue {
         {
             return Err(QueueError::InvalidJobContract);
         }
-        let connection = self.connection.lock().map_err(|_| QueueError::LockPoisoned)?;
+        let connection = self
+            .connection
+            .lock()
+            .map_err(|_| QueueError::LockPoisoned)?;
         match connection.execute(
             "INSERT INTO jobs (id, payload, status, attempts, max_attempts, lease_owner, lease_expires_at_ms)
              VALUES (?1, ?2, 'queued', 0, ?3, NULL, NULL)",
@@ -108,7 +115,12 @@ impl SqliteJobQueue {
         }
     }
 
-    pub fn claim_next(&self, worker: &str, now_ms: u64, lease_ms: u64) -> Result<Option<Job>, QueueError> {
+    pub fn claim_next(
+        &self,
+        worker: &str,
+        now_ms: u64,
+        lease_ms: u64,
+    ) -> Result<Option<Job>, QueueError> {
         if worker.trim().is_empty() || lease_ms == 0 {
             return Ok(None);
         }
@@ -118,7 +130,10 @@ impl SqliteJobQueue {
             .and_then(|value| i64::try_from(value).ok())
             .ok_or(QueueError::InvalidTimestamp)?;
 
-        let mut connection = self.connection.lock().map_err(|_| QueueError::LockPoisoned)?;
+        let mut connection = self
+            .connection
+            .lock()
+            .map_err(|_| QueueError::LockPoisoned)?;
         let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let candidate: Option<String> = transaction
             .query_row(
@@ -160,7 +175,10 @@ impl SqliteJobQueue {
     }
 
     pub fn ack(&self, id: &str, worker: &str) -> Result<(), QueueError> {
-        let connection = self.connection.lock().map_err(|_| QueueError::LockPoisoned)?;
+        let connection = self
+            .connection
+            .lock()
+            .map_err(|_| QueueError::LockPoisoned)?;
         let changed = connection.execute(
             "UPDATE jobs
              SET status = 'completed', lease_owner = NULL, lease_expires_at_ms = NULL
@@ -171,7 +189,10 @@ impl SqliteJobQueue {
     }
 
     pub fn fail(&self, id: &str, worker: &str) -> Result<(), QueueError> {
-        let connection = self.connection.lock().map_err(|_| QueueError::LockPoisoned)?;
+        let connection = self
+            .connection
+            .lock()
+            .map_err(|_| QueueError::LockPoisoned)?;
         let changed = connection.execute(
             "UPDATE jobs
              SET status = CASE WHEN attempts >= max_attempts THEN 'dead_letter' ELSE 'queued' END,
@@ -182,7 +203,12 @@ impl SqliteJobQueue {
         self.check_lease_update(&connection, id, changed)
     }
 
-    fn check_lease_update(&self, connection: &Connection, id: &str, changed: usize) -> Result<(), QueueError> {
+    fn check_lease_update(
+        &self,
+        connection: &Connection,
+        id: &str,
+        changed: usize,
+    ) -> Result<(), QueueError> {
         if changed == 1 {
             return Ok(());
         }
@@ -191,11 +217,18 @@ impl SqliteJobQueue {
             params![id],
             |row| row.get(0),
         )?;
-        if exists { Err(QueueError::LeaseOwnerMismatch) } else { Err(QueueError::JobNotFound) }
+        if exists {
+            Err(QueueError::LeaseOwnerMismatch)
+        } else {
+            Err(QueueError::JobNotFound)
+        }
     }
 
     pub fn get(&self, id: &str) -> Result<Option<Job>, QueueError> {
-        let connection = self.connection.lock().map_err(|_| QueueError::LockPoisoned)?;
+        let connection = self
+            .connection
+            .lock()
+            .map_err(|_| QueueError::LockPoisoned)?;
         Ok(connection
             .query_row(
                 "SELECT id, payload, status, attempts, max_attempts, lease_owner, lease_expires_at_ms
@@ -249,7 +282,9 @@ mod tests {
         let path = temp_path();
         {
             let queue = SqliteJobQueue::open(&path).unwrap();
-            queue.enqueue("job-1", "{\"task\":\"compile\"}", 3).unwrap();
+            queue
+                .enqueue("job-1", "{\"task\":\"compile\"}", 3)
+                .unwrap();
         }
         {
             let queue = SqliteJobQueue::open(&path).unwrap();
@@ -258,7 +293,10 @@ mod tests {
             let leased = queue.claim_next("worker-a", 100, 50).unwrap().unwrap();
             assert_eq!(leased.lease_owner.as_deref(), Some("worker-a"));
             queue.ack("job-1", "worker-a").unwrap();
-            assert_eq!(queue.get("job-1").unwrap().unwrap().status, JobStatus::Completed);
+            assert_eq!(
+                queue.get("job-1").unwrap().unwrap().status,
+                JobStatus::Completed
+            );
         }
         let _ = fs::remove_file(path);
     }
@@ -271,23 +309,41 @@ mod tests {
         let reclaimed = queue.claim_next("worker-b", 11, 10).unwrap().unwrap();
         assert_eq!(reclaimed.attempts, 2);
         queue.fail("job-2", "worker-b").unwrap();
-        assert_eq!(queue.get("job-2").unwrap().unwrap().status, JobStatus::DeadLetter);
+        assert_eq!(
+            queue.get("job-2").unwrap().unwrap().status,
+            JobStatus::DeadLetter
+        );
     }
 
     #[test]
     fn duplicate_ids_and_wrong_owners_are_rejected() {
         let queue = SqliteJobQueue::open_in_memory().unwrap();
         queue.enqueue("job-3", "payload", 1).unwrap();
-        assert!(matches!(queue.enqueue("job-3", "payload", 1), Err(QueueError::DuplicateJobId)));
+        assert!(matches!(
+            queue.enqueue("job-3", "payload", 1),
+            Err(QueueError::DuplicateJobId)
+        ));
         queue.claim_next("worker-a", 0, 10).unwrap().unwrap();
-        assert!(matches!(queue.ack("job-3", "worker-b"), Err(QueueError::LeaseOwnerMismatch)));
+        assert!(matches!(
+            queue.ack("job-3", "worker-b"),
+            Err(QueueError::LeaseOwnerMismatch)
+        ));
     }
 
     #[test]
     fn payload_and_timestamp_bounds_are_enforced() {
         let queue = SqliteJobQueue::open_in_memory().unwrap();
-        assert!(matches!(queue.enqueue(" ", "payload", 1), Err(QueueError::InvalidJobContract)));
-        assert!(matches!(queue.enqueue("job-4", &"x".repeat(MAX_PAYLOAD_BYTES + 1), 1), Err(QueueError::InvalidJobContract)));
-        assert!(matches!(queue.claim_next("worker", u64::MAX, 1), Err(QueueError::InvalidTimestamp)));
+        assert!(matches!(
+            queue.enqueue(" ", "payload", 1),
+            Err(QueueError::InvalidJobContract)
+        ));
+        assert!(matches!(
+            queue.enqueue("job-4", &"x".repeat(MAX_PAYLOAD_BYTES + 1), 1),
+            Err(QueueError::InvalidJobContract)
+        ));
+        assert!(matches!(
+            queue.claim_next("worker", u64::MAX, 1),
+            Err(QueueError::InvalidTimestamp)
+        ));
     }
 }

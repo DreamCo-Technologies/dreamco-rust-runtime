@@ -1,11 +1,12 @@
 //! Deterministic job runtime with in-memory and durable SQLite queues, leases, retries, and HMAC Buddy envelopes.
 
 pub mod sqlite_queue;
-pub use sqlite_queue::{QueueError, SqliteJobQueue};
 use hmac::{Hmac, Mac};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 use std::collections::BTreeMap;
+
+pub use sqlite_queue::{QueueError, SqliteJobQueue};
 
 type HmacSha256 = Hmac<Sha256>;
 
