@@ -5,7 +5,7 @@
   "entrypoint": "main.rs",
   "build_command": "rustc -O main.rs -o vc-log",
   "run_command": "./vc-log",
-  "stdin": "UTF-8 JSON Lines; required event_id, timestamp and event_type are non-empty ASCII strings; optional values are JSON scalars; maximum line size 65536 bytes.",
+  "stdin": "UTF-8 JSON Lines; required event_id, timestamp and event_type are non-empty printable ASCII strings; optional values are strings, booleans, null, or finite numbers within the exact IEEE-754 safe integer range; maximum line size 65536 bytes.",
   "stdout": "Canonical JSON object with records, malformed line/error-code entries, and duplicate_ids_resolved.",
   "expected_output": {
     "duplicate_ids_resolved": 3,
