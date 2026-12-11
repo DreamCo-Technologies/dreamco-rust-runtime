@@ -79,7 +79,7 @@ impl SqliteJobQueue {
                  )
              );
              CREATE INDEX IF NOT EXISTS jobs_claim_idx
-                 ON jobs(status, lease_expires_at_ms, rowid);"
+                 ON jobs(status, lease_expires_at_ms, id);"
         )?;
         Ok(Self { connection: Mutex::new(connection) })
     }
