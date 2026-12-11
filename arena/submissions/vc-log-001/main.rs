@@ -404,11 +404,44 @@ fn normalize_lines(lines: &[&str]) -> String {
     )
 }
 
-fn main() {
-    let mut input = String::new();
-    if io::stdin().read_to_string(&mut input).is_err() {
-        std::process::exit(2);
+const MAX_TOTAL_INPUT_BYTES: usize = 1048576;
+const MAX_INPUT_LINES: usize = 16384;
+
+fn read_bounded_input() -> io::Result<String> {
+    let mut input = Vec::with_capacity(64 * 1024);
+    let mut chunk = [0u8; 4096];
+    let mut line_bytes = 0usize;
+    let mut line_count = 1usize;
+    loop {
+        let count = io::stdin().read(&mut chunk)?;
+        if count == 0 { break; }
+        if input.len().saturating_add(count) > MAX_TOTAL_INPUT_BYTES {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "total input limit exceeded"));
+        }
+        for byte in &chunk[..count] {
+            if *byte == b'\\n' {
+                line_bytes = 0;
+                line_count += 1;
+                if line_count > MAX_INPUT_LINES {
+                    return Err(io::Error::new(io::ErrorKind::InvalidData, "line count limit exceeded"));
+                }
+            } else {
+                line_bytes += 1;
+                if line_bytes > MAX_LINE_BYTES {
+                    return Err(io::Error::new(io::ErrorKind::InvalidData, "line size limit exceeded"));
+                }
+            }
+        }
+        input.extend_from_slice(&chunk[..count]);
     }
+    String::from_utf8(input).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))
+}
+
+fn main() {
+    let input = match read_bounded_input() {
+        Ok(value) => value,
+        Err(_) => std::process::exit(2),
+    };
     let lines: Vec<&str> = input.lines().collect();
     println!("{}", normalize_lines(&lines));
 }
