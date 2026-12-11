@@ -206,12 +206,12 @@ mod tests {
         assert!(verify_envelope(
             &value,
             b"test-key",
-            "DreamCo-Technologies/dreamco-rust-runtime"
+            "DreamCo-Technologies/Dreamcobots"
         ));
         assert!(!verify_envelope(
             &value,
             b"wrong",
-            "DreamCo-Technologies/dreamco-rust-runtime"
+            "DreamCo-Technologies/Dreamcobots"
         ));
     }
 
