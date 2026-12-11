@@ -5,9 +5,9 @@
   "name": "dreamco-rust-runtime",
   "capability_id": "dreamco.rust_runtime",
   "domain": "native_runtime",
-  "summary": "Native Rust runtime components, systems integration, and performance-sensitive execution.",
-  "status": "catalogued",
-  "implementation_status": "not_verified",
+  "summary": "Rust HMAC BuddyEnvelope verification plus deterministic in-memory and durable SQLite job queues with worker-owned leases, expiry reclaim, bounded retries, and dead-letter handling.",
+  "status": "implemented",
+  "implementation_status": "implemented_unverified",
   "integration": {
     "orchestrator": "DreamCo-Technologies/Dreamcobots",
     "orchestrator_component": "Buddy OS / CommandCore",
@@ -16,14 +16,25 @@
     "routing_contract": "dreamco.specialist_task.v1",
     "result_contract": "dreamco.specialist_result.v1",
     "contract_status": "pending",
-    "entrypoints": [],
-    "supported_operations": []
+    "entrypoints": [
+      "dreamco_rust_runtime::SqliteJobQueue::open",
+      "dreamco_rust_runtime::SqliteJobQueue::enqueue",
+      "dreamco_rust_runtime::SqliteJobQueue::claim_next",
+      "dreamco_rust_runtime::verify_envelope"
+    ],
+    "supported_operations": [
+      "durable_job_enqueue",
+      "worker_lease_claim",
+      "lease_acknowledgement",
+      "bounded_retry_and_dead_letter",
+      "buddy_envelope_hmac_verification"
+    ]
   },
   "capabilities": [
     {
       "id": "dreamco.rust_runtime",
-      "description": "Native Rust runtime components, systems integration, and performance-sensitive execution.",
-      "status": "catalogued",
+      "description": "HMAC BuddyEnvelope verification and durable SQLite-backed job lifecycle primitives.",
+      "status": "implemented",
       "evidence_refs": []
     }
   ],
@@ -40,5 +51,5 @@
     "benchmarks": [],
     "last_verified_commit": null
   },
-  "notes": "Manifest-only federation scaffold. This file does not claim that executable code, provider adapters, runtime endpoints, tests, or production capability are present. Buddy remains the sole orchestrator; implementation and contract tests must be added before routing."
+  "notes": "A durable single-process SQLite job queue and repository-bound HMAC envelope verifier are implemented. Runtime verification remains false. This is not a multi-host distributed queue; production still requires deployment evidence, backup/restore, operational telemetry, and a reviewed Buddy dispatch adapter."
 }

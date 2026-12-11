@@ -1,4 +1,7 @@
-//! Deterministic in-memory job runtime with leases, retries, and HMAC Buddy envelopes.
+//! Deterministic job runtime with in-memory and durable SQLite queues, leases, retries, and HMAC Buddy envelopes.
+
+pub mod sqlite_queue;
+pub use sqlite_queue::{QueueError, SqliteJobQueue};
 use hmac::{Hmac, Mac};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
