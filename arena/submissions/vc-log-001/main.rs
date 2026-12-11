@@ -23,11 +23,6 @@ fn ascii_trim(value: &str) -> &str {
     value.trim_matches(|ch: char| ch.is_ascii_whitespace())
 }
 
-fn valid_required(value: &str) -> bool {
-    !value.is_empty()
-        && value.is_ascii()
-        && value.bytes().all(|byte| byte >= 0x20 && byte != 0x7f)
-}
 
 fn skip_ws(bytes: &[u8], position: &mut usize) {
     while *position < bytes.len() && bytes[*position].is_ascii_whitespace() {
