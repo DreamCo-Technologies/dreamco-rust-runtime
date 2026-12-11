@@ -282,9 +282,7 @@ mod tests {
         let path = temp_path();
         {
             let queue = SqliteJobQueue::open(&path).unwrap();
-            queue
-                .enqueue("job-1", "{\"task\":\"compile\"}", 3)
-                .unwrap();
+            queue.enqueue("job-1", "{\"task\":\"compile\"}", 3).unwrap();
         }
         {
             let queue = SqliteJobQueue::open(&path).unwrap();
