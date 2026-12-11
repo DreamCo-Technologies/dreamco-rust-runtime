@@ -27,21 +27,44 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           REPOSITORY: ${{ github.repository }}
-          DISPATCH_PAYLOAD: ${{ toJson(github.event.client_payload || {}) }}
+          DISPATCH_PAYLOAD: ${{ toJson(github.event.client_payload) }}
           RUN_ID: ${{ github.run_id }}
           SHA: ${{ github.sha }}
         run: |
           python - <<'PY'
-          import json, os, pathlib, sys
+          import json, os, pathlib, re
           root = pathlib.Path(".")
-          payload = json.loads(os.environ.get("DISPATCH_PAYLOAD") or "{}")
+          payload = json.loads(os.environ.get("DISPATCH_PAYLOAD") or "null") or {}
+          if not isinstance(payload, dict):
+              raise SystemExit("Buddy dispatch payload must be a JSON object")
           if os.environ["EVENT_NAME"] == "repository_dispatch":
+              if payload.get("schema") != "dreamco.specialist_task.v1":
+                  raise SystemExit("Unsupported Buddy specialist task schema")
               if payload.get("target_repository") != os.environ["REPOSITORY"]:
                   raise SystemExit("Buddy dispatch target_repository does not match this repository")
-              if not str(payload.get("task_id", "")).strip() or not str(payload.get("objective", "")).strip():
-                  raise SystemExit("Buddy dispatch requires task_id and objective")
-              if len(str(payload.get("objective", ""))) > 8000:
-                  raise SystemExit("Buddy objective exceeds the 8000-character contract")
+              task_id = payload.get("task_id")
+              if not isinstance(task_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", task_id):
+                  raise SystemExit("Buddy dispatch task_id is invalid")
+              objective = payload.get("objective")
+              if not isinstance(objective, str) or not objective.strip() or len(objective) > 8000:
+                  raise SystemExit("Buddy dispatch objective is invalid or exceeds 8000 characters")
+              target_commit = payload.get("target_commit")
+              if not isinstance(target_commit, str) or not re.fullmatch(r"[0-9a-f]{40}", target_commit):
+                  raise SystemExit("Buddy dispatch requires an immutable target_commit SHA")
+              if target_commit != os.environ["SHA"]:
+                  raise SystemExit("Buddy target_commit does not match the checked-out repository commit")
+              if not isinstance(payload.get("context", {}), dict):
+                  raise SystemExit("Buddy dispatch context must be a JSON object")
+              encoded_payload = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
+              if len(encoded_payload) > 32 * 1024:
+                  raise SystemExit("Buddy dispatch payload exceeds the 32 KiB contract")
+              manifest_dir = root / ".dreamco"
+              manifest_path = manifest_dir / "capability.json"
+              if manifest_dir.is_symlink() or manifest_path.is_symlink() or not manifest_path.is_file():
+                  raise SystemExit("Specialist capability manifest is missing or unsafe")
+              manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+              if manifest.get("capability_id") != payload.get("capability_id"):
+                  raise SystemExit("Buddy capability_id does not match this repository manifest")
           if not (root / "README.md").is_file() or not (root / "README.md").read_text(encoding="utf-8").strip():
               raise SystemExit("Repository must contain a non-empty README.md")
           ignored = {".git", ".github", "node_modules", "vendor", ".build", "build", "dist"}
