@@ -1,13 +1,13 @@
 {
   "schema": "dreamco.specialist_capability_manifest.v1",
-  "manifest_version": "1.0.0",
+  "manifest_version": "1.1.0",
   "repository": "DreamCo-Technologies/dreamco-rust-runtime",
   "name": "dreamco-rust-runtime",
   "capability_id": "dreamco.rust_runtime",
   "domain": "native_runtime",
-  "summary": "Native Rust runtime components, systems integration, and performance-sensitive execution.",
-  "status": "catalogued",
-  "implementation_status": "not_verified",
+  "summary": "Deterministic Rust task lifecycle primitives exposed through a bounded local specialist-task entrypoint.",
+  "status": "implemented",
+  "implementation_status": "implemented_contract_tests_pending_ci",
   "integration": {
     "orchestrator": "DreamCo-Technologies/Dreamcobots",
     "orchestrator_component": "Buddy OS / CommandCore",
@@ -15,16 +15,26 @@
     "local_orchestration": false,
     "routing_contract": "dreamco.specialist_task.v1",
     "result_contract": "dreamco.specialist_result.v1",
-    "contract_status": "pending",
-    "entrypoints": [],
-    "supported_operations": []
+    "contract_status": "local_cli_contract_implemented_pending_central_adapter",
+    "entrypoints": [
+      "src/main.rs",
+      "src/lib.rs"
+    ],
+    "supported_operations": [
+      "healthcheck",
+      "queue_preflight"
+    ]
   },
   "capabilities": [
     {
-      "id": "dreamco.rust_runtime",
-      "description": "Native Rust runtime components, systems integration, and performance-sensitive execution.",
-      "status": "catalogued",
-      "evidence_refs": []
+      "id": "runtime.rust.task_lifecycle",
+      "description": "Local in-memory queue preflight with worker-owned lease and acknowledgement checks.",
+      "status": "implemented_contract_tests_pending_ci",
+      "evidence_refs": [
+        "src/lib.rs",
+        "src/main.rs",
+        "tests/runtime_entrypoint.rs"
+      ]
     }
   ],
   "security": {
@@ -32,13 +42,20 @@
     "policy_check_required": true,
     "secrets": "never_commit_or_return_to_orchestrator",
     "external_side_effects": "disabled_until_explicit_approval",
-    "paid_execution": "disabled_without_per_request_approval"
+    "paid_execution": "disabled_without_per_request_approval",
+    "request_limit_bytes": 65536,
+    "arbitrary_code_execution": false,
+    "network_access": false,
+    "persistent_queue": false
   },
   "verification": {
     "runtime_verified": false,
-    "tests": [],
+    "tests": [
+      "src/lib.rs unit tests",
+      "tests/runtime_entrypoint.rs"
+    ],
     "benchmarks": [],
     "last_verified_commit": null
   },
-  "notes": "Manifest-only federation scaffold. This file does not claim that executable code, provider adapters, runtime endpoints, tests, or production capability are present. Buddy remains the sole orchestrator; implementation and contract tests must be added before routing."
+  "notes": "The stdin/stdout entrypoint supports only healthcheck and an in-memory queue preflight. It does not execute arbitrary code, dispatch external tools, persist jobs, train models, or provide a production distributed queue. Central Buddy dispatch signing, sandbox integration, durable storage, and deployment verification remain pending."
 }
