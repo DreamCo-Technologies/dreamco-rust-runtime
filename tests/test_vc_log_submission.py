@@ -20,7 +20,7 @@ class VCLogSubmissionTests(unittest.TestCase):
         self.assertEqual(result.stdout, "")
 
     def test_over_limit_total_input_fails_closed_without_output(self):
-        payload = ("x" * 60_000 + "\\n") * 18
+        payload = ("x" * 60_000 + "\n") * 18
         result = subprocess.run([BINARY], input=payload, text=True, capture_output=True)
         self.assertEqual(result.returncode, 2)
         self.assertEqual(result.stdout, "")
