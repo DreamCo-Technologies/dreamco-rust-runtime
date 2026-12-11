@@ -83,7 +83,7 @@ fn parse_json_string(bytes: &[u8], position: &mut usize) -> Result<String, ()> {
                     *position += 1;
                     let first = hex_quad(bytes, position)?;
                     let codepoint = if (0xd800..=0xdbff).contains(&first) {
-                        if bytes.get(*position..*position + 2) != Some(b"\\u") {
+                        if bytes.get(*position..*position + 2) != Some(&b"\\u"[..]) {
                             return Err(());
                         }
                         *position += 2;
@@ -126,7 +126,7 @@ fn valid_json_number(value: &str) -> bool {
         Some(b'0') => index += 1,
         Some(b'1'..=b'9') => {
             index += 1;
-            while matches!(bytes.get(index), Some(b'0'..=b'9')) {
+            while matches!(bytes.get(index).copied(), Some(b'0'..=b'9')) {
                 index += 1;
             }
         }
@@ -135,20 +135,20 @@ fn valid_json_number(value: &str) -> bool {
     if bytes.get(index) == Some(&b'.') {
         index += 1;
         let start = index;
-        while matches!(bytes.get(index), Some(b'0'..=b'9')) {
+        while matches!(bytes.get(index).copied(), Some(b'0'..=b'9')) {
             index += 1;
         }
         if index == start {
             return false;
         }
     }
-    if matches!(bytes.get(index), Some(b'e' | b'E')) {
+    if matches!(bytes.get(index).copied(), Some(b'e' | b'E')) {
         index += 1;
-        if matches!(bytes.get(index), Some(b'+' | b'-')) {
+        if matches!(bytes.get(index).copied(), Some(b'+' | b'-')) {
             index += 1;
         }
         let start = index;
-        while matches!(bytes.get(index), Some(b'0'..=b'9')) {
+        while matches!(bytes.get(index).copied(), Some(b'0'..=b'9')) {
             index += 1;
         }
         if index == start {
