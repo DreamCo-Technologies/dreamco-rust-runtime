@@ -9,7 +9,12 @@ fn invoke(payload: Value) -> (i32, String, String) {
         .stderr(Stdio::piped())
         .spawn()
         .expect("specialist runtime binary should start");
-    child.stdin.as_mut().unwrap().write_all(payload.to_string().as_bytes()).unwrap();
+    child
+        .stdin
+        .as_mut()
+        .unwrap()
+        .write_all(payload.to_string().as_bytes())
+        .unwrap();
     let output = child.wait_with_output().unwrap();
     (
         output.status.code().unwrap_or(-1),
@@ -48,7 +53,10 @@ fn queue_preflight_exercises_local_lease_and_ack_contract() {
     assert_eq!(status, 0, "{stderr}");
     let result: Value = serde_json::from_str(&stdout).unwrap();
     assert_eq!(result["status"], "completed");
-    assert_eq!(result["result"]["state_trace"], json!(["queued", "leased", "completed"]));
+    assert_eq!(
+        result["result"]["state_trace"],
+        json!(["queued", "leased", "completed"])
+    );
     assert_eq!(result["result"]["durability"], "in_memory_only");
     assert_eq!(result["result"]["lease_owner_verified"], true);
 }
@@ -90,9 +98,16 @@ fn malformed_or_unknown_fields_are_rejected_at_the_process_boundary() {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    child.stdin.as_mut().unwrap().write_all(br#"{"unexpected":true}"#).unwrap();
+    child
+        .stdin
+        .as_mut()
+        .unwrap()
+        .write_all(br#"{"unexpected":true}"#)
+        .unwrap();
     let output = child.wait_with_output().unwrap();
     assert_eq!(output.status.code(), Some(2));
     assert!(output.stdout.is_empty());
-    assert!(String::from_utf8(output.stderr).unwrap().contains("does not match"));
+    assert!(String::from_utf8(output.stderr)
+        .unwrap()
+        .contains("does not match"));
 }
