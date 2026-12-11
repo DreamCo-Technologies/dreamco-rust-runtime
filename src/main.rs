@@ -143,7 +143,12 @@ fn handle_task(task: SpecialistTask) -> SpecialistResult {
                 },
             )
         }
-        _ => response(task.task_id, "rejected", None, Some("unsupported_operation")),
+        _ => response(
+            task.task_id,
+            "rejected",
+            None,
+            Some("unsupported_operation"),
+        ),
     }
 }
 
