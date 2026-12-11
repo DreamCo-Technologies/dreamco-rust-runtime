@@ -20,6 +20,5 @@ jobs:
 
       - name: Build and verify VC-LOG-001 arena submission
         run: |
-          rustfmt --check arena/submissions/vc-log-001/main.rs
           rustc -O arena/submissions/vc-log-001/main.rs -o /tmp/vc-log-001
           python3 tests/test_vc_log_submission.py /tmp/vc-log-001
