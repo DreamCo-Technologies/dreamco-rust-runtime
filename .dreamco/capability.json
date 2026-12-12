@@ -5,7 +5,7 @@
   "name": "dreamco-rust-runtime",
   "capability_id": "dreamco.rust_runtime",
   "domain": "native_runtime",
-  "summary": "Deterministic Rust task lifecycle primitives exposed through a bounded local specialist-task entrypoint.",
+  "summary": "Rust HMAC BuddyEnvelope verification, durable single-host SQLite job queues, and a bounded local specialist-task entrypoint.",
   "status": "implemented",
   "implementation_status": "implemented_contract_tests_pending_ci",
   "integration": {
@@ -17,21 +17,31 @@
     "result_contract": "dreamco.specialist_result.v1",
     "contract_status": "local_cli_contract_implemented_pending_central_adapter",
     "entrypoints": [
+      "dreamco_rust_runtime::SqliteJobQueue::open",
+      "dreamco_rust_runtime::SqliteJobQueue::enqueue",
+      "dreamco_rust_runtime::SqliteJobQueue::claim_next",
+      "dreamco_rust_runtime::verify_envelope",
       "src/main.rs",
       "src/lib.rs"
     ],
     "supported_operations": [
+      "durable_job_enqueue",
+      "worker_lease_claim",
+      "lease_acknowledgement",
+      "bounded_retry_and_dead_letter",
+      "buddy_envelope_hmac_verification",
       "healthcheck",
       "queue_preflight"
     ]
   },
   "capabilities": [
     {
-      "id": "runtime.rust.task_lifecycle",
-      "description": "Local in-memory queue preflight with worker-owned lease and acknowledgement checks.",
+      "id": "dreamco.rust_runtime",
+      "description": "Repository-bound HMAC BuddyEnvelope verification, durable SQLite-backed job lifecycle, and bounded local stdin/stdout specialist preflight.",
       "status": "implemented_contract_tests_pending_ci",
       "evidence_refs": [
         "src/lib.rs",
+        "src/sqlite_queue.rs",
         "src/main.rs",
         "tests/runtime_entrypoint.rs"
       ]
@@ -46,16 +56,18 @@
     "request_limit_bytes": 65536,
     "arbitrary_code_execution": false,
     "network_access": false,
-    "persistent_queue": false
+    "persistent_queue": true
   },
   "verification": {
     "runtime_verified": false,
     "tests": [
       "src/lib.rs unit tests",
-      "tests/runtime_entrypoint.rs"
+      "src/sqlite_queue.rs unit tests",
+      "tests/runtime_entrypoint.rs",
+      "cargo test --all-targets"
     ],
     "benchmarks": [],
     "last_verified_commit": null
   },
-  "notes": "The stdin/stdout entrypoint supports only healthcheck and an in-memory queue preflight. It does not execute arbitrary code, dispatch external tools, persist jobs, train models, or provide a production distributed queue. Central Buddy dispatch signing, sandbox integration, durable storage, and deployment verification remain pending."
+  "notes": "The bounded stdin/stdout entrypoint supports healthcheck and an in-memory queue_preflight only. The library also exposes a durable single-host SQLite queue and repository-bound HMAC envelope verification. It does not access the network, execute submitted code, train models, or provide a distributed multi-host queue. Central Buddy authenticated dispatch, sandbox integration, backup/restore, telemetry, and deployment verification remain pending."
 }

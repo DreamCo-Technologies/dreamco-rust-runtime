@@ -1,8 +1,12 @@
-//! Deterministic in-memory job runtime with leases, retries, and HMAC Buddy envelopes.
+//! Deterministic job runtime with in-memory and durable SQLite queues, leases, retries, and HMAC Buddy envelopes.
+
+pub mod sqlite_queue;
 use hmac::{Hmac, Mac};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 use std::collections::BTreeMap;
+
+pub use sqlite_queue::{QueueError, SqliteJobQueue};
 
 type HmacSha256 = Hmac<Sha256>;
 
@@ -27,10 +31,34 @@ struct Canonical<'a> {
     task_id: &'a str,
 }
 
-pub fn sign_envelope(envelope: &BuddyEnvelope, key: &[u8]) -> Result<String, &'static str> {
-    if key.is_empty() {
-        return Err("HMAC key required");
+fn canonical_payload(envelope: &BuddyEnvelope) -> Result<Vec<u8>, &'static str> {
+    if envelope.schema != "dreamco.buddy_envelope.v1"
+        || envelope.task_id.trim().is_empty()
+        || envelope.task_id.len() > 128
+        || envelope.target_repository.trim().is_empty()
+        || envelope.target_repository.len() > 256
+        || envelope.objective.trim().is_empty()
+        || envelope.objective.len() > 8_000
+        || envelope.issued_at.trim().is_empty()
+        || envelope.issued_at.len() > 64
+    {
+        return Err("invalid BuddyEnvelope field bounds");
     }
+
+    let inputs = envelope
+        .inputs
+        .as_object()
+        .ok_or("inputs must be a string map")?;
+    if inputs.len() > 64
+        || inputs.iter().any(|(key, value)| {
+            key.is_empty()
+                || key.len() > 128
+                || value.as_str().is_none_or(|text| text.len() > 4_096)
+        })
+    {
+        return Err("invalid BuddyEnvelope inputs");
+    }
+
     let payload = serde_json::to_vec(&Canonical {
         inputs: &envelope.inputs,
         issued_at: &envelope.issued_at,
@@ -40,6 +68,17 @@ pub fn sign_envelope(envelope: &BuddyEnvelope, key: &[u8]) -> Result<String, &'s
         task_id: &envelope.task_id,
     })
     .map_err(|_| "canonical serialization failed")?;
+    if payload.len() > 65_536 {
+        return Err("canonical BuddyEnvelope payload exceeds 65536 bytes");
+    }
+    Ok(payload)
+}
+
+pub fn sign_envelope(envelope: &BuddyEnvelope, key: &[u8]) -> Result<String, &'static str> {
+    if key.is_empty() {
+        return Err("HMAC key required");
+    }
+    let payload = canonical_payload(envelope)?;
     let mut mac = HmacSha256::new_from_slice(key).map_err(|_| "invalid HMAC key")?;
     mac.update(&payload);
     Ok(hex(&mac.finalize().into_bytes()))
@@ -47,11 +86,12 @@ pub fn sign_envelope(envelope: &BuddyEnvelope, key: &[u8]) -> Result<String, &'s
 
 pub fn verify_envelope(envelope: &BuddyEnvelope, key: &[u8], repository: &str) -> bool {
     if key.is_empty()
-        || envelope.schema != "dreamco.buddy_envelope.v1"
         || envelope.target_repository != repository
-        || envelope.task_id.trim().is_empty()
-        || envelope.objective.trim().is_empty()
-        || envelope.objective.len() > 8000
+        || envelope.signature.len() != 64
+        || !envelope
+            .signature
+            .bytes()
+            .all(|byte| byte.is_ascii_hexdigit())
     {
         return false;
     }
@@ -187,8 +227,8 @@ mod tests {
         BuddyEnvelope {
             schema: "dreamco.buddy_envelope.v1".into(),
             task_id: "t1".into(),
-            target_repository: "DreamCo-Technologies/dreamco-rust-runtime".into(),
-            objective: "preflight".into(),
+            target_repository: "DreamCo-Technologies/Dreamcobots".into(),
+            objective: "cross-language-vector".into(),
             issued_at: "2026-12-03T00:00:00Z".into(),
             inputs: serde_json::json!({}),
             signature: String::new(),
@@ -201,18 +241,72 @@ mod tests {
         value.signature = sign_envelope(&value, b"test-key").unwrap();
         assert_eq!(
             value.signature,
-            "8cd182750e71c9e7344e854e98425a2553ecd58bd57c8f482c5e2703e9a0d71d"
+            "383b57f271466bfb5540ddafce9916c103792209d8d7c9c2053673c0455d6a9c"
         );
         assert!(verify_envelope(
             &value,
             b"test-key",
-            "DreamCo-Technologies/dreamco-rust-runtime"
+            "DreamCo-Technologies/Dreamcobots"
         ));
         assert!(!verify_envelope(
             &value,
             b"wrong",
+            "DreamCo-Technologies/Dreamcobots"
+        ));
+        assert!(!verify_envelope(
+            &value,
+            b"test-key",
             "DreamCo-Technologies/dreamco-rust-runtime"
         ));
+    }
+
+    #[test]
+    fn rejects_objectives_over_8000_utf8_bytes() {
+        let mut value = envelope();
+        value.objective = "é".repeat(4001);
+        assert!(sign_envelope(&value, b"test-key").is_err());
+    }
+
+    #[test]
+    fn rejects_invalid_envelope_field_and_input_bounds() {
+        let mut value = envelope();
+        value.task_id = " ".to_string();
+        assert!(sign_envelope(&value, b"test-key").is_err());
+
+        let mut value = envelope();
+        value.issued_at = "x".repeat(65);
+        assert!(sign_envelope(&value, b"test-key").is_err());
+
+        let mut value = envelope();
+        value.inputs = serde_json::json!({"bad": 1});
+        assert!(sign_envelope(&value, b"test-key").is_err());
+
+        let mut value = envelope();
+        value.inputs = serde_json::json!({"bad": "x".repeat(4097)});
+        assert!(sign_envelope(&value, b"test-key").is_err());
+
+        let mut value = envelope();
+        value.inputs = serde_json::json!((0..65)
+            .map(|i| (format!("k{i}"), "v"))
+            .collect::<std::collections::BTreeMap<_, _>>());
+        assert!(sign_envelope(&value, b"test-key").is_err());
+    }
+
+    #[test]
+    fn rejects_malformed_signatures_and_oversized_canonical_payloads() {
+        let mut value = envelope();
+        value.signature = "z".repeat(64);
+        assert!(!verify_envelope(
+            &value,
+            b"test-key",
+            "DreamCo-Technologies/Dreamcobots"
+        ));
+
+        let mut value = envelope();
+        value.inputs = serde_json::json!({"data": "x".repeat(4096)});
+        assert!(sign_envelope(&value, b"test-key").is_ok());
+        value.inputs = serde_json::json!({"a": "x".repeat(4096), "b": "y".repeat(4096), "c": "z".repeat(4096), "d": "w".repeat(4096), "e": "v".repeat(4096), "f": "u".repeat(4096), "g": "t".repeat(4096), "h": "s".repeat(4096), "i": "r".repeat(4096), "j": "q".repeat(4096), "k": "p".repeat(4096), "l": "o".repeat(4096), "m": "n".repeat(4096), "n": "m".repeat(4096), "o": "l".repeat(4096), "p": "k".repeat(4096), "q": "j".repeat(4096)});
+        assert!(sign_envelope(&value, b"test-key").is_err());
     }
 
     #[test]

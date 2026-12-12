@@ -27,14 +27,14 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           REPOSITORY: ${{ github.repository }}
-          DISPATCH_PAYLOAD: ${{ toJson(github.event.client_payload || {}) }}
+          DISPATCH_PAYLOAD: ${{ toJson(github.event.client_payload) }}
           RUN_ID: ${{ github.run_id }}
           SHA: ${{ github.sha }}
         run: |
           python - <<'PY'
           import json, os, pathlib, sys
           root = pathlib.Path(".")
-          payload = json.loads(os.environ.get("DISPATCH_PAYLOAD") or "{}")
+          payload = json.loads(os.environ.get("DISPATCH_PAYLOAD") or "{}") or {}
           if os.environ["EVENT_NAME"] == "repository_dispatch":
               if payload.get("target_repository") != os.environ["REPOSITORY"]:
                   raise SystemExit("Buddy dispatch target_repository does not match this repository")

@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.1",
+  "repository": "DreamCo-Technologies/dreamco-rust-runtime",
+  "capability_domain": "Rust application and library development; memory-safe systems programming; async services; WebAssembly; runtime optimization.",
+  "implementation_language": "rust",
+  "version": "0.1.0",
+  "status": "foundation",
+  "readiness": "review_pending",
+  "entrypoint": "src/lib.rs",
+  "capability_ids": [
+    "dreamco.rust_runtime"
+  ],
+  "planned_scope": "Rust application and library development; memory-safe systems programming; async services; WebAssembly; runtime optimization.",
+  "implemented_capabilities": [
+    "Task lifecycle transitions",
+    "Execution time-budget guard",
+    "Runtime healthcheck"
+  ],
+  "buddy_integration": {
+    "discovery": "read-only manifest discovery; do not execute repository code during discovery",
+    "credentials": "none required for local tests",
+    "execution_mode": "explicit opt-in; no autonomous hardware, cloud deployment, or production writes"
+  },
+  "validation": {
+    "pull_request_ci": true,
+    "unit_tests": true,
+    "security_posture": "least-privilege GitHub Actions token; no secrets in CI",
+    "promotion_requires": [
+      "passing CI",
+      "domain owner review",
+      "approved immutable commit SHA"
+    ]
+  }
+}
