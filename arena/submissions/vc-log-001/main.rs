@@ -297,6 +297,36 @@ fn valid_required(value: &str) -> bool {
     !trimmed.is_empty() && trimmed.is_ascii() && trimmed.bytes().all(|byte| byte >= 0x20 && byte != 0x7f)
 }
 
+fn is_canonical_timestamp(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    if bytes.len() != 27
+        || bytes[4] != b'-' || bytes[7] != b'-' || bytes[10] != b'T'
+        || bytes[13] != b':' || bytes[16] != b':' || bytes[19] != b'.' || bytes[26] != b'Z'
+    {
+        return false;
+    }
+    for (index, byte) in bytes.iter().enumerate() {
+        if !matches!(index, 4 | 7 | 10 | 13 | 16 | 19 | 26) && !byte.is_ascii_digit() {
+            return false;
+        }
+    }
+    fn number(bytes: &[u8], start: usize, count: usize) -> u32 {
+        bytes[start..start + count].iter().fold(0, |value, digit| value * 10 + u32::from(*digit - b'0'))
+    }
+    let year = number(bytes, 0, 4);
+    let month = number(bytes, 5, 2);
+    let day = number(bytes, 8, 2);
+    let hour = number(bytes, 11, 2);
+    let minute = number(bytes, 14, 2);
+    let second = number(bytes, 17, 2);
+    if year == 0 || !(1..=12).contains(&month) || hour > 23 || minute > 59 || second > 59 {
+        return false;
+    }
+    let leap_year = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let month_days = [31, if leap_year { 29 } else { 28 }, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    day >= 1 && day <= month_days[(month - 1) as usize]
+}
+
 fn escape_json(value: &str) -> String {
     let mut output = String::from("\"");
     for character in value.chars() {
@@ -369,6 +399,10 @@ fn normalize_lines(lines: &[&str]) -> String {
                 continue;
             }
         };
+        if !is_canonical_timestamp(&timestamp) {
+            malformed.push((line_number, "timestamp_must_be_canonical_utc_microseconds"));
+            continue;
+        }
         fields.insert("event_id".to_string(), JsonValue::String(event_id.clone()));
         fields.insert("timestamp".to_string(), JsonValue::String(timestamp.clone()));
         fields.insert("event_type".to_string(), JsonValue::String(event_type));
@@ -404,14 +438,15 @@ fn normalize_lines(lines: &[&str]) -> String {
     )
 }
 
-const MAX_TOTAL_INPUT_BYTES: usize = 1048576;
-const MAX_INPUT_LINES: usize = 16384;
+const MAX_TOTAL_INPUT_BYTES: usize = 16_777_216;
+const MAX_INPUT_LINES: usize = 100_000;
 
 fn read_bounded_input() -> io::Result<String> {
     let mut input = Vec::with_capacity(64 * 1024);
     let mut chunk = [0u8; 4096];
     let mut line_bytes = 0usize;
-    let mut line_count = 1usize;
+    let mut line_count = 0usize;
+    let mut pending_line = false;
     loop {
         let count = io::stdin().read(&mut chunk)?;
         if count == 0 { break; }
@@ -422,10 +457,12 @@ fn read_bounded_input() -> io::Result<String> {
             if *byte == b'\n' {
                 line_bytes = 0;
                 line_count += 1;
+                pending_line = false;
                 if line_count > MAX_INPUT_LINES {
                     return Err(io::Error::new(io::ErrorKind::InvalidData, "line count limit exceeded"));
                 }
             } else {
+                pending_line = true;
                 line_bytes += 1;
                 if line_bytes > MAX_LINE_BYTES {
                     return Err(io::Error::new(io::ErrorKind::InvalidData, "line size limit exceeded"));
@@ -433,6 +470,12 @@ fn read_bounded_input() -> io::Result<String> {
             }
         }
         input.extend_from_slice(&chunk[..count]);
+    }
+    if pending_line {
+        line_count += 1;
+        if line_count > MAX_INPUT_LINES {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "line count limit exceeded"));
+        }
     }
     String::from_utf8(input).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))
 }
