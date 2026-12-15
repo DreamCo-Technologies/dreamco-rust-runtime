@@ -239,10 +239,7 @@ impl TrainingStrategy for NGramMarkovStrategy {
         })
     }
 
-    fn export_checkpoint(
-        &self,
-        staging_path: &Path,
-    ) -> TrainingResult<TrainingCheckpointManifest> {
+    fn export_checkpoint(&self, staging_path: &Path) -> TrainingResult<TrainingCheckpointManifest> {
         let model = self
             .model
             .as_ref()
