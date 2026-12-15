@@ -415,7 +415,7 @@ fn normalize_lines(lines: &[&str]) -> String {
             .map(|previous| {
                 timestamp > previous.timestamp
                     || (timestamp == previous.timestamp
-                        && canonical_json > previous.canonical_json)
+                        && canonical_json.as_str() > previous.canonical_json.as_str())
             })
             .unwrap_or(true);
         if replace {
