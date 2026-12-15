@@ -1,6 +1,8 @@
 //! Deterministic job runtime with in-memory and durable SQLite queues, leases, retries, and HMAC Buddy envelopes.
 
+pub mod ngram_markov;
 pub mod sqlite_queue;
+pub mod training_strategy;
 use hmac::{Hmac, Mac};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
