@@ -307,7 +307,7 @@ pub fn certify<Candidate: TrainingStrategy, Baseline: TrainingStrategy>(
     let bytes = fs::read(&staging).map_err(|error| format!("exporter did not create staging checkpoint: {error}"))?;
     if bytes.is_empty() || exported.schema != "dreamco.training_checkpoint.v1"
         || exported.strategy_id != candidate.strategy_id()
-        || exported.artifact_path != staging.to_string_lossy()
+        || exported.artifact_path != staging.to_string_lossy().to_string()
         || exported.sha256 != hex(&Sha256::digest(&bytes))
         || exported.byte_count != bytes.len()
     {
@@ -318,7 +318,7 @@ pub fn certify<Candidate: TrainingStrategy, Baseline: TrainingStrategy>(
         let _ = fs::remove_file(&staging);
         return Err(format!("cannot publish checkpoint without overwrite: {error}"));
     }
-    fs::remove_file(&staging).map_err(|error| format!("cannot remove checkpoint staging link: {error}"))?;
+    let _ = fs::remove_file(&staging);
 
     let passed = improvement > minimum_improvement;
     let evidence = TrainingCertificationEvidence {
