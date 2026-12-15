@@ -16,6 +16,7 @@ enum JsonValue {
 struct EventRecord {
     event_id: String,
     timestamp: String,
+    canonical_json: String,
     fields: BTreeMap<String, JsonValue>,
 }
 
@@ -408,16 +409,25 @@ fn normalize_lines(lines: &[&str]) -> String {
         fields.insert("event_type".to_string(), JsonValue::String(event_type));
         valid_count += 1;
 
+        let canonical_json = serialize_record(&fields);
         let replace = accepted
             .get(&event_id)
-            .map(|previous| timestamp > previous.timestamp)
+            .map(|previous| {
+                timestamp > previous.timestamp
+                    || (timestamp == previous.timestamp
+                        && canonical_json > previous.canonical_json)
+            })
             .unwrap_or(true);
         if replace {
-            accepted.insert(event_id.clone(), EventRecord {
-                event_id,
-                timestamp,
-                fields,
-            });
+            accepted.insert(
+                event_id.clone(),
+                EventRecord {
+                    event_id,
+                    timestamp,
+                    canonical_json,
+                    fields,
+                },
+            );
         }
     }
 
