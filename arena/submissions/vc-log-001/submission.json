@@ -5,7 +5,7 @@
   "entrypoint": "main.rs",
   "build_command": "rustc -O main.rs -o vc-log",
   "run_command": "./vc-log",
-  "stdin": "UTF-8 JSON Lines; timestamps must be valid UTC values in exact YYYY-MM-DDTHH:MM:SS.ffffffZ form; max line 65,536 bytes, total input 16,777,216 bytes, and 100,000 lines.",
+  "stdin": "UTF-8 JSON Lines; timestamps must be valid UTC values in exact YYYY-MM-DDTHH:MM:SS.ffffffZ form; equal-timestamp duplicates are resolved by lexicographically greatest canonical JSON record independent of input order; max line 65,536 bytes, total input 16,777,216 bytes, and 100,000 lines.",
   "stdout": "Canonical JSON object with records, malformed line/error-code entries, and duplicate_ids_resolved.",
   "expected_output": {
     "duplicate_ids_resolved": 4,
@@ -80,10 +80,9 @@
         "timestamp": "2026-12-11T10:00:02.000000Z"
       },
       {
-        "amount": 4.5,
         "event_id": "evt-001",
-        "event_type": "upgrade",
-        "region": "apac",
+        "event_type": "changed",
+        "region": "later",
         "timestamp": "2026-12-11T10:00:04.000000Z"
       }
     ]
