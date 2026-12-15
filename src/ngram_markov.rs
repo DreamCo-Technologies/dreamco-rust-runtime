@@ -63,7 +63,12 @@ impl NGramMarkovModel {
                 let start = index.saturating_sub(self.order - 1);
                 let context = padded[start..index].to_vec();
                 let token = padded[index].clone();
-                *self.counts.entry(context).or_default().entry(token).or_default() += 1;
+                *self
+                    .counts
+                    .entry(context)
+                    .or_default()
+                    .entry(token)
+                    .or_default() += 1;
             }
         }
         self.trained = true;
@@ -73,12 +78,18 @@ impl NGramMarkovModel {
     fn probability(&self, token: &str, context: &[String]) -> f64 {
         let start = context.len().saturating_sub(self.order - 1);
         let normalized_context = context[start..].to_vec();
-        let normalized_token = if self.vocabulary.contains(token) { token } else { "<unk>" };
+        let normalized_token = if self.vocabulary.contains(token) {
+            token
+        } else {
+            "<unk>"
+        };
         let row = self.counts.get(&normalized_context);
         let total: u64 = row.map(|values| values.values().sum()).unwrap_or(0);
-        let count = row.and_then(|values| values.get(normalized_token)).copied().unwrap_or(0);
-        (count as f64 + self.alpha)
-            / (total as f64 + self.alpha * self.vocabulary.len() as f64)
+        let count = row
+            .and_then(|values| values.get(normalized_token))
+            .copied()
+            .unwrap_or(0);
+        (count as f64 + self.alpha) / (total as f64 + self.alpha * self.vocabulary.len() as f64)
     }
 
     fn perplexity(&self, sequences: &[Vec<String>]) -> TrainingResult<(f64, usize)> {
@@ -117,13 +128,20 @@ impl NGramMarkovModel {
         }
         let mut vocabulary: Vec<String> = self.vocabulary.iter().cloned().collect();
         vocabulary.sort();
-        let mut counts: Vec<CountRow> = self.counts.iter().map(|(context, row)| {
-            let mut next_token_counts = std::collections::BTreeMap::new();
-            for (token, count) in row {
-                next_token_counts.insert(token.clone(), *count);
-            }
-            CountRow { context: context.clone(), next_token_counts }
-        }).collect();
+        let mut counts: Vec<CountRow> = self
+            .counts
+            .iter()
+            .map(|(context, row)| {
+                let mut next_token_counts = std::collections::BTreeMap::new();
+                for (token, count) in row {
+                    next_token_counts.insert(token.clone(), *count);
+                }
+                CountRow {
+                    context: context.clone(),
+                    next_token_counts,
+                }
+            })
+            .collect();
         counts.sort_by(|left, right| left.context.cmp(&right.context));
         let checkpoint = NGramCheckpoint {
             schema: "dreamco.ngram_markov_checkpoint.v1".into(),
@@ -133,7 +151,8 @@ impl NGramMarkovModel {
             vocabulary,
             counts,
         };
-        serde_json::to_vec(&checkpoint).map_err(|error| format!("checkpoint serialization failed: {error}"))
+        serde_json::to_vec(&checkpoint)
+            .map_err(|error| format!("checkpoint serialization failed: {error}"))
     }
 }
 
@@ -160,9 +179,10 @@ impl NGramMarkovStrategy {
     }
 
     fn tokenize(records: &[TrainingRecord]) -> Vec<Vec<String>> {
-        records.iter().map(|record| {
-            record.text.split_whitespace().map(str::to_string).collect()
-        }).collect()
+        records
+            .iter()
+            .map(|record| record.text.split_whitespace().map(str::to_string).collect())
+            .collect()
     }
 }
 
@@ -190,12 +210,22 @@ impl TrainingStrategy for NGramMarkovStrategy {
         self.model = Some(model);
         Ok(TrainingStepMetrics {
             tokens_processed,
-            values: [("training_sequences".to_string(), batch.len() as f64)].into_iter().collect(),
+            values: [("training_sequences".to_string(), batch.len() as f64)]
+                .into_iter()
+                .collect(),
         })
     }
 
-    fn evaluate(&self, holdout: &[TrainingRecord], suite_id: &str, split_id: &str) -> TrainingResult<TrainingMetricResult> {
-        let model = self.model.as_ref().ok_or("model must be trained before evaluation")?;
+    fn evaluate(
+        &self,
+        holdout: &[TrainingRecord],
+        suite_id: &str,
+        split_id: &str,
+    ) -> TrainingResult<TrainingMetricResult> {
+        let model = self
+            .model
+            .as_ref()
+            .ok_or("model must be trained before evaluation")?;
         let sequences = Self::tokenize(holdout);
         let (value, sample_count) = model.perplexity(&sequences)?;
         Ok(TrainingMetricResult {
@@ -209,10 +239,19 @@ impl TrainingStrategy for NGramMarkovStrategy {
         })
     }
 
-    fn export_checkpoint(&self, staging_path: &Path) -> TrainingResult<TrainingCheckpointManifest> {
-        let model = self.model.as_ref().ok_or("cannot export an untrained model")?;
+    fn export_checkpoint(
+        &self,
+        staging_path: &Path,
+    ) -> TrainingResult<TrainingCheckpointManifest> {
+        let model = self
+            .model
+            .as_ref()
+            .ok_or("cannot export an untrained model")?;
         let bytes = model.checkpoint(&self.strategy_id)?;
-        let mut file = OpenOptions::new().write(true).create_new(true).open(staging_path)
+        let mut file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(staging_path)
             .map_err(|error| format!("cannot create fresh checkpoint staging file: {error}"))?;
         if let Err(error) = file.write_all(&bytes).and_then(|_| file.sync_all()) {
             let _ = fs::remove_file(staging_path);
@@ -233,20 +272,36 @@ mod tests {
         let hash = "a".repeat(64);
         VerifiedDataSplitBinding {
             training: VerifiedDatasetSplit {
-                dataset_id: "train-dataset-v1".into(), manifest_sha256: hash.clone(),
-                split_id: "train-v1".into(), loader_split_id: "train-v1".into(),
-                data_plane: "licensed_training".into(), license_id: "MIT".into(),
-                rights_receipt_sha256: hash.clone(), provenance_receipt_sha256: hash.clone(),
-                split_receipt_sha256: hash.clone(), rights_verified: true, provenance_verified: true,
-                split_hash_verified: true, is_holdout: false, training_approved: true,
+                dataset_id: "train-dataset-v1".into(),
+                manifest_sha256: hash.clone(),
+                split_id: "train-v1".into(),
+                loader_split_id: "train-v1".into(),
+                data_plane: "licensed_training".into(),
+                license_id: "MIT".into(),
+                rights_receipt_sha256: hash.clone(),
+                provenance_receipt_sha256: hash.clone(),
+                split_receipt_sha256: hash.clone(),
+                rights_verified: true,
+                provenance_verified: true,
+                split_hash_verified: true,
+                is_holdout: false,
+                training_approved: true,
             },
             private_holdout: VerifiedDatasetSplit {
-                dataset_id: "holdout-dataset-v1".into(), manifest_sha256: hash.clone(),
-                split_id: "holdout-v1".into(), loader_split_id: "holdout-v1".into(),
-                data_plane: "evaluation_only_holdout".into(), license_id: "PUBLIC-DOMAIN".into(),
-                rights_receipt_sha256: hash.clone(), provenance_receipt_sha256: hash.clone(),
-                split_receipt_sha256: hash, rights_verified: true, provenance_verified: true,
-                split_hash_verified: true, is_holdout: true, training_approved: false,
+                dataset_id: "holdout-dataset-v1".into(),
+                manifest_sha256: hash.clone(),
+                split_id: "holdout-v1".into(),
+                loader_split_id: "holdout-v1".into(),
+                data_plane: "evaluation_only_holdout".into(),
+                license_id: "PUBLIC-DOMAIN".into(),
+                rights_receipt_sha256: hash.clone(),
+                provenance_receipt_sha256: hash.clone(),
+                split_receipt_sha256: hash,
+                rights_verified: true,
+                provenance_verified: true,
+                split_hash_verified: true,
+                is_holdout: true,
+                training_approved: false,
             },
         }
     }
@@ -254,18 +309,37 @@ mod tests {
     fn records() -> (Vec<TrainingRecord>, Vec<TrainingRecord>) {
         (
             vec![
-                TrainingRecord { record_id: "t1".into(), dataset_id: "train-dataset-v1".into(), split_id: "train-v1".into(), text: "red blue red".into() },
-                TrainingRecord { record_id: "t2".into(), dataset_id: "train-dataset-v1".into(), split_id: "train-v1".into(), text: "red blue green".into() },
+                TrainingRecord {
+                    record_id: "t1".into(),
+                    dataset_id: "train-dataset-v1".into(),
+                    split_id: "train-v1".into(),
+                    text: "red blue red".into(),
+                },
+                TrainingRecord {
+                    record_id: "t2".into(),
+                    dataset_id: "train-dataset-v1".into(),
+                    split_id: "train-v1".into(),
+                    text: "red blue green".into(),
+                },
             ],
-            vec![
-                TrainingRecord { record_id: "h1".into(), dataset_id: "holdout-dataset-v1".into(), split_id: "holdout-v1".into(), text: "red blue green".into() },
-            ],
+            vec![TrainingRecord {
+                record_id: "h1".into(),
+                dataset_id: "holdout-dataset-v1".into(),
+                split_id: "holdout-v1".into(),
+                text: "red blue green".into(),
+            }],
         )
     }
 
     fn temp_dir() -> std::path::PathBuf {
-        let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
-        let path = std::env::temp_dir().join(format!("dreamco-rust-training-{}-{nonce}", std::process::id()));
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let path = std::env::temp_dir().join(format!(
+            "dreamco-rust-training-{}-{nonce}",
+            std::process::id()
+        ));
         fs::create_dir_all(&path).unwrap();
         path
     }
@@ -277,7 +351,9 @@ mod tests {
         let batch = strategy.prepare_data(&training).unwrap();
         let metrics = strategy.train_step(&batch).unwrap();
         assert_eq!(metrics.tokens_processed, 6);
-        let result = strategy.evaluate(&holdout, "text-v1", "holdout-v1").unwrap();
+        let result = strategy
+            .evaluate(&holdout, "text-v1", "holdout-v1")
+            .unwrap();
         assert_eq!(result.metric_name, "perplexity");
         assert!(result.value.is_finite());
         assert!(result.sample_count > 0);
@@ -285,7 +361,10 @@ mod tests {
         let directory = temp_dir();
         let path = directory.join("ngram.json");
         let manifest = strategy.export_checkpoint(&path).unwrap();
-        assert_eq!(manifest.byte_count, fs::metadata(&path).unwrap().len() as usize);
+        assert_eq!(
+            manifest.byte_count,
+            fs::metadata(&path).unwrap().len() as usize
+        );
         assert_eq!(manifest.sha256.len(), 64);
         fs::remove_dir_all(directory).unwrap();
     }
@@ -299,9 +378,19 @@ mod tests {
         let checkpoint = directory.join("candidate.json");
         let ledger = directory.join("evidence.jsonl");
         let evidence = certify(
-            &mut candidate, &mut baseline, &training, &holdout, &binding(),
-            "masterbot-001", "text-v1", "holdout-v1", &checkpoint, &ledger, 0.0,
-        ).unwrap();
+            &mut candidate,
+            &mut baseline,
+            &training,
+            &holdout,
+            &binding(),
+            "masterbot-001",
+            "text-v1",
+            "holdout-v1",
+            &checkpoint,
+            &ledger,
+            0.0,
+        )
+        .unwrap();
         assert!(!evidence.passed_gate);
         assert!(checkpoint.is_file());
         assert!(ledger.is_file());
@@ -317,8 +406,17 @@ mod tests {
         let directory = temp_dir();
         let same = directory.join("same.jsonl");
         let result = certify(
-            &mut candidate, &mut baseline, &training, &holdout, &binding(),
-            "masterbot-001", "text-v1", "holdout-v1", &same, &same, 0.0,
+            &mut candidate,
+            &mut baseline,
+            &training,
+            &holdout,
+            &binding(),
+            "masterbot-001",
+            "text-v1",
+            "holdout-v1",
+            &same,
+            &same,
+            0.0,
         );
         assert!(result.is_err());
         fs::remove_dir_all(directory).unwrap();
