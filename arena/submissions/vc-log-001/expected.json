@@ -71,10 +71,9 @@
       "timestamp": "2026-12-11T10:00:02.000000Z"
     },
     {
-      "amount": 4.5,
       "event_id": "evt-001",
-      "event_type": "upgrade",
-      "region": "apac",
+      "event_type": "changed",
+      "region": "later",
       "timestamp": "2026-12-11T10:00:04.000000Z"
     }
   ]
