@@ -1,0 +1,24 @@
+CARGO ?= cargo
+.PHONY: build test lint re clean
+
+build:
+	$(CARGO) build --all-targets
+
+test: build
+	$(CARGO) test --all-targets
+
+lint:
+	$(CARGO) fmt --all -- --check
+	$(CARGO) clippy --all-targets -- -D warnings
+
+re: build
+	@command -v rustfilt >/dev/null || { echo "rustfilt is required; install with: cargo install rustfilt" >&2; exit 1; }
+	@mkdir -p target/re
+	$(CARGO) rustc --lib -- --emit=llvm-ir
+	@find target/debug/deps -maxdepth 1 -type f -name 'libdreamco_rust_runtime-*.rlib' -print0 | xargs -0 -r nm | rustfilt > target/re/symbols.demangled.txt
+	@find target/debug/deps -maxdepth 1 -type f -name 'dreamco_rust_runtime-*.ll' -exec cp {} target/re/ \;
+	@test -s target/re/symbols.demangled.txt || { echo "No Rust symbol output was generated." >&2; exit 1; }
+	@echo "LLVM IR and demangled symbols written to target/re/"
+
+clean:
+	$(CARGO) clean
