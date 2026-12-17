@@ -270,6 +270,19 @@ pub struct TrainingCertificationEvidence {
     pub data_binding: VerifiedDataSplitBinding,
 }
 
+/// Inputs that bind a training certification to its datasets, holdout, and evidence outputs.
+pub struct TrainingCertificationRequest<'a> {
+    pub train_records: &'a [TrainingRecord],
+    pub holdout_records: &'a [TrainingRecord],
+    pub data_binding: &'a VerifiedDataSplitBinding,
+    pub division_target: &'a str,
+    pub suite_id: &'a str,
+    pub split_id: &'a str,
+    pub checkpoint_path: &'a Path,
+    pub evidence_ledger_path: &'a Path,
+    pub minimum_improvement: f64,
+}
+
 fn normalized_path(path: &Path) -> TrainingResult<PathBuf> {
     let parent = path.parent().unwrap_or_else(|| Path::new("."));
     fs::create_dir_all(parent)
@@ -286,16 +299,19 @@ fn normalized_path(path: &Path) -> TrainingResult<PathBuf> {
 pub fn certify<Candidate: TrainingStrategy, Baseline: TrainingStrategy>(
     candidate: &mut Candidate,
     baseline: &mut Baseline,
-    train_records: &[TrainingRecord],
-    holdout_records: &[TrainingRecord],
-    data_binding: &VerifiedDataSplitBinding,
-    division_target: &str,
-    suite_id: &str,
-    split_id: &str,
-    checkpoint_path: &Path,
-    evidence_ledger_path: &Path,
-    minimum_improvement: f64,
+    request: TrainingCertificationRequest<'_>,
 ) -> TrainingResult<TrainingCertificationEvidence> {
+    let TrainingCertificationRequest {
+        train_records,
+        holdout_records,
+        data_binding,
+        division_target,
+        suite_id,
+        split_id,
+        checkpoint_path,
+        evidence_ledger_path,
+        minimum_improvement,
+    } = request;
     let valid_target = division_target
         .strip_prefix("masterbot-")
         .is_some_and(|suffix| {
@@ -371,7 +387,7 @@ pub fn certify<Candidate: TrainingStrategy, Baseline: TrainingStrategy>(
     if bytes.is_empty()
         || exported.schema != "dreamco.training_checkpoint.v1"
         || exported.strategy_id != candidate.strategy_id()
-        || exported.artifact_path != staging.to_string_lossy().to_string()
+        || exported.artifact_path.as_str() != staging.to_string_lossy().as_ref()
         || exported.sha256 != hex(&Sha256::digest(&bytes))
         || exported.byte_count != bytes.len()
     {

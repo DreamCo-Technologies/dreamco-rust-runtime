@@ -261,7 +261,9 @@ impl TrainingStrategy for NGramMarkovStrategy {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::training_strategy::{certify, VerifiedDataSplitBinding, VerifiedDatasetSplit};
+    use crate::training_strategy::{
+        certify, TrainingCertificationRequest, VerifiedDataSplitBinding, VerifiedDatasetSplit,
+    };
     use std::fs;
     use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -377,15 +379,17 @@ mod tests {
         let evidence = certify(
             &mut candidate,
             &mut baseline,
-            &training,
-            &holdout,
-            &binding(),
-            "masterbot-001",
-            "text-v1",
-            "holdout-v1",
-            &checkpoint,
-            &ledger,
-            0.0,
+            TrainingCertificationRequest {
+                train_records: &training,
+                holdout_records: &holdout,
+                data_binding: &binding(),
+                division_target: "masterbot-001",
+                suite_id: "text-v1",
+                split_id: "holdout-v1",
+                checkpoint_path: &checkpoint,
+                evidence_ledger_path: &ledger,
+                minimum_improvement: 0.0,
+            },
         )
         .unwrap();
         assert!(!evidence.passed_gate);
@@ -405,15 +409,17 @@ mod tests {
         let result = certify(
             &mut candidate,
             &mut baseline,
-            &training,
-            &holdout,
-            &binding(),
-            "masterbot-001",
-            "text-v1",
-            "holdout-v1",
-            &same,
-            &same,
-            0.0,
+            TrainingCertificationRequest {
+                train_records: &training,
+                holdout_records: &holdout,
+                data_binding: &binding(),
+                division_target: "masterbot-001",
+                suite_id: "text-v1",
+                split_id: "holdout-v1",
+                checkpoint_path: &same,
+                evidence_ledger_path: &same,
+                minimum_improvement: 0.0,
+            },
         );
         assert!(result.is_err());
         fs::remove_dir_all(directory).unwrap();
