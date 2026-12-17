@@ -261,7 +261,9 @@ impl TrainingStrategy for NGramMarkovStrategy {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::training_strategy::{\n        certify, TrainingCertificationRequest, VerifiedDataSplitBinding, VerifiedDatasetSplit,\n    };
+    use crate::training_strategy::{
+        certify, TrainingCertificationRequest, VerifiedDataSplitBinding, VerifiedDatasetSplit,
+    };
     use std::fs;
     use std::time::{SystemTime, UNIX_EPOCH};
 
