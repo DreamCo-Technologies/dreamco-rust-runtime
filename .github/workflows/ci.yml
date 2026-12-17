@@ -29,7 +29,7 @@ jobs:
           make test
           make re
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: success()
         with:
           name: rust-re-artifacts
           path: target/re/
