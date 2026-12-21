@@ -1,13 +1,13 @@
 {
   "schema": "dreamco.specialist_capability_manifest.v1",
-  "manifest_version": "1.0.0",
+  "manifest_version": "1.1.0",
   "repository": "DreamCo-Technologies/dreamco-rust-runtime",
   "name": "dreamco-rust-runtime",
   "capability_id": "dreamco.rust_runtime",
   "domain": "native_runtime",
-  "summary": "Rust HMAC BuddyEnvelope verification plus deterministic in-memory and durable SQLite job queues with worker-owned leases, expiry reclaim, bounded retries, and dead-letter handling.",
+  "summary": "Rust HMAC BuddyEnvelope verification, durable single-host SQLite job queues, and a bounded local specialist-task entrypoint.",
   "status": "implemented",
-  "implementation_status": "implemented_unverified",
+  "implementation_status": "implemented_contract_tests_pending_ci",
   "integration": {
     "orchestrator": "DreamCo-Technologies/Dreamcobots",
     "orchestrator_component": "Buddy OS / CommandCore",
@@ -15,27 +15,36 @@
     "local_orchestration": false,
     "routing_contract": "dreamco.specialist_task.v1",
     "result_contract": "dreamco.specialist_result.v1",
-    "contract_status": "pending",
+    "contract_status": "local_cli_contract_implemented_pending_central_adapter",
     "entrypoints": [
       "dreamco_rust_runtime::SqliteJobQueue::open",
       "dreamco_rust_runtime::SqliteJobQueue::enqueue",
       "dreamco_rust_runtime::SqliteJobQueue::claim_next",
-      "dreamco_rust_runtime::verify_envelope"
+      "dreamco_rust_runtime::verify_envelope",
+      "src/main.rs",
+      "src/lib.rs"
     ],
     "supported_operations": [
       "durable_job_enqueue",
       "worker_lease_claim",
       "lease_acknowledgement",
       "bounded_retry_and_dead_letter",
-      "buddy_envelope_hmac_verification"
+      "buddy_envelope_hmac_verification",
+      "healthcheck",
+      "queue_preflight"
     ]
   },
   "capabilities": [
     {
       "id": "dreamco.rust_runtime",
-      "description": "HMAC BuddyEnvelope verification and durable SQLite-backed job lifecycle primitives.",
-      "status": "implemented",
-      "evidence_refs": []
+      "description": "Repository-bound HMAC BuddyEnvelope verification, durable SQLite-backed job lifecycle, and bounded local stdin/stdout specialist preflight.",
+      "status": "implemented_contract_tests_pending_ci",
+      "evidence_refs": [
+        "src/lib.rs",
+        "src/sqlite_queue.rs",
+        "src/main.rs",
+        "tests/runtime_entrypoint.rs"
+      ]
     }
   ],
   "security": {
@@ -43,13 +52,22 @@
     "policy_check_required": true,
     "secrets": "never_commit_or_return_to_orchestrator",
     "external_side_effects": "disabled_until_explicit_approval",
-    "paid_execution": "disabled_without_per_request_approval"
+    "paid_execution": "disabled_without_per_request_approval",
+    "request_limit_bytes": 65536,
+    "arbitrary_code_execution": false,
+    "network_access": false,
+    "persistent_queue": true
   },
   "verification": {
     "runtime_verified": false,
-    "tests": [],
+    "tests": [
+      "src/lib.rs unit tests",
+      "src/sqlite_queue.rs unit tests",
+      "tests/runtime_entrypoint.rs",
+      "cargo test --all-targets"
+    ],
     "benchmarks": [],
     "last_verified_commit": null
   },
-  "notes": "A durable single-process SQLite job queue and repository-bound HMAC envelope verifier are implemented. Runtime verification remains false. This is not a multi-host distributed queue; production still requires deployment evidence, backup/restore, operational telemetry, and a reviewed Buddy dispatch adapter."
+  "notes": "The bounded stdin/stdout entrypoint supports healthcheck and an in-memory queue_preflight only. The library also exposes a durable single-host SQLite queue and repository-bound HMAC envelope verification. It does not access the network, execute submitted code, train models, or provide a distributed multi-host queue. Central Buddy authenticated dispatch, sandbox integration, backup/restore, telemetry, and deployment verification remain pending."
 }
