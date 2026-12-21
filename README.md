@@ -22,9 +22,12 @@ The queue does not execute arbitrary code or invoke external tools. Production u
 
 This is a single-host durable queue, not a distributed multi-host queue. Production use still requires deployment tests, backup/restore procedures, monitoring, and a reviewed Buddy dispatch adapter. The queue does not execute submitted code.
 
+## Bounded specialist-task entrypoint
 
-## Native training strategy baseline
+A bounded stdin/stdout entrypoint is available as `dreamco-rust-runtime`. It accepts a strict `dreamco.specialist_task.v1` JSON request and returns a `dreamco.specialist_result.v1` response. Supported operations are `healthcheck` and `queue_preflight`; the latter uses an ephemeral in-memory queue to verify enqueue, lease, and acknowledgement without touching the durable SQLite queue.
 
-The crate now includes a typed Rust `TrainingStrategy` contract and a native higher-order n-gram Markov baseline with additive smoothing, perplexity evaluation, verified train/private-holdout split binding, checkpoint SHA-256 manifests, and JSONL certification evidence.
+```bash
+printf '%s' '{"capability_id":"runtime.rust.task_lifecycle","target_repository":"DreamCo-Technologies/dreamco-rust-runtime","task_id":"local-check-001","objective":"Verify the local runtime contract.","context":{"operation":"healthcheck"}}' | cargo run --quiet --bin dreamco-rust-runtime
+```
 
-This is a statistical baseline and runtime contract, not a neural model executor. DoRA, AFT assistant-label masking, foundation-model training, preference optimization, distillation, and RL remain unimplemented until their native implementations and end-to-end tests are added. Benchmark comparisons must use the same versioned fixtures and report compiler, hardware, latency distribution, memory, and checkpoint size.
+The entrypoint rejects unknown fields, malformed requests, incorrect repository targets, invalid task IDs, unsupported operations, and requests larger than 64 KiB. It performs no network access, arbitrary code execution, model training, or external side effects. The durable SQLite queue remains a separate library API; central Buddy dispatch signing, sandbox integration, backup/restore, telemetry, and deployment verification remain pending.
