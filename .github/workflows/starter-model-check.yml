@@ -1,0 +1,47 @@
+name: Starter model check
+
+# The Rust starter model must give the same answer as the Python reference
+# in Dreamcobots (same tokenizer, same loss, readable checkpoints both ways).
+on:
+  pull_request:
+    paths: ["starter_model/**", ".github/workflows/starter-model-check.yml", ".github/workflows/starter-model-training.yml"]
+  push:
+    branches: [main]
+    paths: ["starter_model/**", ".github/workflows/starter-model-check.yml", ".github/workflows/starter-model-training.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: starter-model-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  same-answer:
+    name: Same answer as the Python reference
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check out Dreamcobots (reference model, rights registry, training text)
+        uses: actions/checkout@v4
+        with:
+          repository: DreamCo-Technologies/Dreamcobots
+          path: dreamcobots
+          persist-credentials: false
+          sparse-checkout: |
+            starter_models
+            tools/starter_model
+            data/training
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install NumPy for the Python reference
+        run: python -m pip install "numpy>=1.26,<3"
+      - name: Build the Rust starter model
+        run: cargo build --release --offline --manifest-path starter_model/Cargo.toml --target-dir starter_model/bin/target && cp starter_model/bin/target/release/starter starter_model/bin/starter
+      - name: Check against the Python reference
+        run: python starter_model/train_in_repo.py check --language "Rust" --program starter_model/bin/starter --dreamcobots dreamcobots
