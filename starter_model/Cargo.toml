@@ -1,0 +1,18 @@
+[package]
+name = "dreamco-starter"
+version = "0.1.0"
+edition = "2021"
+description = "DreamCo native starter model in Rust (standard library only)"
+publish = false
+
+[[bin]]
+name = "starter"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+
+# Its own workspace, so the repository's main crate and this one stay separate.
+[workspace]

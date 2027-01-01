@@ -1,0 +1,70 @@
+name: Starter model training
+
+# Trains this repository's own Rust starter model every day on DreamCo's
+# own writing. The rights registry in Dreamcobots is checked first on every run:
+# without the owner's approval it trains nothing. The best checkpoint so far is
+# kept between runs in the Actions cache and uploaded as an artifact.
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Training time budget in minutes
+        default: "20"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: starter-model-training
+  cancel-in-progress: false
+
+jobs:
+  train:
+    name: Train the Rust starter model
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check out Dreamcobots (reference model, rights registry, training text)
+        uses: actions/checkout@v4
+        with:
+          repository: DreamCo-Technologies/Dreamcobots
+          path: dreamcobots
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install NumPy for the Python reference
+        run: python -m pip install "numpy>=1.26,<3"
+      - name: Build the Rust starter model
+        run: cargo build --release --offline --manifest-path starter_model/Cargo.toml --target-dir starter_model/bin/target && cp starter_model/bin/target/release/starter starter_model/bin/starter
+      - name: Record the Dreamcobots commit
+        run: echo "DREAMCOBOTS_COMMIT=$(git -C dreamcobots rev-parse HEAD)" >> "$GITHUB_ENV"
+      - name: Restore the best checkpoint so far
+        uses: actions/cache/restore@v4
+        with:
+          path: starter_model/state
+          key: starter-state-${{ github.run_id }}
+          restore-keys: starter-state-
+      - name: Train and score on held-out text
+        env:
+          MINUTES: ${{ github.event.inputs.minutes || '20' }}
+        run: python starter_model/train_in_repo.py train --language "Rust" --program starter_model/bin/starter --dreamcobots dreamcobots --minutes "$MINUTES"
+      - name: Keep the checkpoint for the next run
+        if: success() && hashFiles('starter_model/state/meta.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: starter_model/state
+          key: starter-state-${{ github.run_id }}
+      - name: Upload the checkpoint and score
+        if: success() && hashFiles('starter_model/state/meta.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: starter-model-rust
+          path: starter_model/state
+          retention-days: 90

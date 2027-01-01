@@ -1,0 +1,4 @@
+bin/
+state/
+work/
+__pycache__/
